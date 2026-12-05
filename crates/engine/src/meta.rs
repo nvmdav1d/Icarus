@@ -128,27 +128,44 @@ fn decode_entities(s: &str) -> String {
 pub fn strip_html(html: &str) -> String {
     let mut raw = String::with_capacity(html.len());
     let mut rest = html;
+    // Make `raw` end in at least `n` newlines (never at the very start).
+    fn ensure_nl(raw: &mut String, n: usize) {
+        if raw.is_empty() {
+            return;
+        }
+        let have = raw.bytes().rev().take_while(|b| *b == b'\n').count();
+        for _ in have..n {
+            raw.push('\n');
+        }
+    }
     while let Some(i) = rest.find('<') {
         raw.push_str(&rest[..i]);
         rest = &rest[i + 1..];
-        let Some(end) = rest.find('>') else {
-            // An unclosed '<' is text, not a tag.
+        // A tag starts with a letter, '/' or '!'; anything else ("a < b") is plain text.
+        let starts_tag = rest
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '/' || c == '!');
+        let end = rest.find('>').filter(|_| starts_tag);
+        let Some(end) = end else {
             raw.push('<');
             continue;
         };
-        let tag = rest[..end]
+        let name: String = rest[..end]
             .trim()
             .trim_start_matches('/')
-            .to_ascii_lowercase();
-        let name: String = tag
+            .to_ascii_lowercase()
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric())
             .collect();
-        if matches!(
-            name.as_str(),
-            "br" | "p" | "li" | "ul" | "ol" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
-        ) {
-            raw.push('\n');
+        match name.as_str() {
+            // Line breaks: one newline, however many of these stack up.
+            "br" | "ul" | "ol" | "li" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+                ensure_nl(&mut raw, 1)
+            }
+            // Paragraphs: a blank line between them.
+            "p" => ensure_nl(&mut raw, 2),
+            _ => {}
         }
         rest = &rest[end + 1..];
     }

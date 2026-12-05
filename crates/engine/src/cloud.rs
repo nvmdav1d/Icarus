@@ -30,6 +30,8 @@ pub struct Roots {
     /// `<prefix>/drive_c/steamac_cloud/<appid>`: files saved through the Steam API.
     pub api: PathBuf,
     pub steamid: u64,
+    /// Native Mac game: the user's home folder, for the `Mac*` roots. None for Wine prefixes.
+    pub mac_home: Option<PathBuf>,
 }
 
 impl Roots {
@@ -52,12 +54,37 @@ impl Roots {
             game: game.to_path_buf(),
             api: prefix.join(format!("drive_c/steamac_cloud/{appid}")),
             steamid,
+            mac_home: None,
+        }
+    }
+
+    /// Roots for a native Mac game: its `Mac*` folders are the real ones under `home`; files
+    /// saved through the Steam API go to `api`.
+    pub fn native_mac(home: &Path, api: PathBuf, game: &Path, steamid: u64) -> Self {
+        Roots {
+            user: home.to_path_buf(),
+            game: game.to_path_buf(),
+            api,
+            steamid,
+            mac_home: Some(home.to_path_buf()),
         }
     }
 
     /// Folder for a root token, or None for roots we do not map.
     fn dir(&self, root: &str) -> Option<PathBuf> {
-        Some(match root.to_ascii_lowercase().as_str() {
+        let lower = root.to_ascii_lowercase();
+        if let Some(home) = &self.mac_home {
+            match lower.as_str() {
+                "machome" => return Some(home.clone()),
+                "macappsupport" => return Some(home.join("Library/Application Support")),
+                "macdocuments" => return Some(home.join("Documents")),
+                // The cloud also holds the Windows copy's files: skip them, never write a
+                // Windows-style folder tree into the user's home.
+                r if r.starts_with("win") => return None,
+                _ => {}
+            }
+        }
+        Some(match lower.as_str() {
             "winmydocuments" => self.user.join("Documents"),
             "winsavedgames" => self.user.join("Saved Games"),
             "winappdatalocal" => self.user.join("AppData/Local"),
@@ -100,6 +127,9 @@ fn canonical_root(r: &str) -> String {
         "WinAppDataRoaming",
         "GameInstall",
         "SteamCloudDocuments",
+        "MacHome",
+        "MacAppSupport",
+        "MacDocuments",
     ] {
         if c.eq_ignore_ascii_case(r) {
             return c.to_string();
@@ -244,6 +274,14 @@ pub async fn sync_down<R: Remote>(
     st.change = cl.change_number;
     save_state(state_dir, appid, &st)?;
     Ok(rep)
+}
+
+/// Forget which cloud changes were already seen, so the next sync looks at every cloud file again.
+/// Local-vs-cloud rules still apply: the newer copy wins and nothing is deleted.
+pub fn forget_changelist(state_dir: &Path, appid: u32) -> Result<(), Error> {
+    let mut st = load_state(state_dir, appid);
+    st.change = 0;
+    save_state(state_dir, appid, &st)
 }
 
 /// `*` and `?` wildcards, case-insensitive.
@@ -624,5 +662,48 @@ mod tests {
                 && glob("sav?.dat", "sav1.dat")
                 && !glob("sav?.dat", "sav12.dat")
         );
+    }
+
+    #[test]
+    fn native_mac_roots_map_to_real_folders() {
+        let home = Path::new("/Users/me");
+        let r = Roots::native_mac(home, "/s/cloud/9".into(), Path::new("/g/Game"), 7);
+        assert_eq!(
+            r.local("%MacAppSupport%GeometryDash/CCGameManager.dat")
+                .unwrap(),
+            Path::new("/Users/me/Library/Application Support/GeometryDash/CCGameManager.dat")
+        );
+        assert_eq!(
+            r.local("%MacHome%x.sav").unwrap(),
+            Path::new("/Users/me/x.sav")
+        );
+        assert_eq!(
+            r.local("%MacDocuments%a/b").unwrap(),
+            Path::new("/Users/me/Documents/a/b")
+        );
+        // Windows roots do not exist on a native Mac game, and traversal stays rejected.
+        assert!(r.local("%WinAppDataLocal%x").is_none());
+        assert!(r.local("%MacHome%../x").is_none());
+    }
+
+    #[test]
+    fn forgetting_the_changelist_resets_only_the_change_number() {
+        let t = tempfile::tempdir().unwrap();
+        let mut st = State {
+            change: 99,
+            ..State::default()
+        };
+        st.files.insert(
+            "a".into(),
+            FileState {
+                sha: "1".into(),
+                time: 2,
+            },
+        );
+        save_state(t.path(), 5, &st).unwrap();
+        forget_changelist(t.path(), 5).unwrap();
+        let back = load_state(t.path(), 5);
+        assert_eq!(back.change, 0);
+        assert_eq!(back.files.len(), 1);
     }
 }

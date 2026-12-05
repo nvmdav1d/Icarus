@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 iced-x86 = "1.22.0"
+ipcd = { path = "../ipcd" }
 libc = "0.2.191"
 object = { version = "0.41.0", default-features = false, features = ["read", "pe"] }
 serde = { version = "1.0.229", features = ["derive"] }

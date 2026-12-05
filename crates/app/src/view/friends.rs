@@ -63,9 +63,8 @@ fn initials(name: &str) -> String {
         .unwrap_or_else(|| "?".into())
 }
 
-/// Square avatar with initials underneath; a remote image (if `url` is set and loads) on top.
-/// Without an HTTP client the image fails quietly and the initials stay.
-pub(super) fn avatar(url: &str, name: &str, size: f32, t: &Theme) -> AnyElement {
+/// Square avatar with initials underneath; the downloaded image (if any) on top.
+pub(super) fn avatar(file: Option<&PathBuf>, name: &str, size: f32, t: &Theme) -> AnyElement {
     div()
         .relative()
         .size(px(size))
@@ -80,8 +79,8 @@ pub(super) fn avatar(url: &str, name: &str, size: f32, t: &Theme) -> AnyElement 
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(t.accent)
         .child(initials(name))
-        .children((!url.is_empty()).then(|| {
-            img(SharedString::from(url.to_string()))
+        .children(file.map(|p| {
+            img(p.clone())
                 .absolute()
                 .top_0()
                 .left_0()
@@ -428,7 +427,7 @@ impl AppView {
                 div()
                     .relative()
                     .flex_none()
-                    .child(avatar(&f.avatar, &f.name, 34., t))
+                    .child(avatar(self.url_images.get(&f.avatar), &f.name, 34., t))
                     .child(
                         div()
                             .absolute()

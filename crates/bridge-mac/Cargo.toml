@@ -1,0 +1,12 @@
+[package]
+name = "bridge-mac"
+version.workspace = true
+edition.workspace = true
+description = "steamclient.dylib for native Mac games: answers libsteam_api from the signed-in session."
+
+[lib]
+name = "steamclient"
+crate-type = ["cdylib"]
+
+[dependencies]
+libc = "0.2.191"

@@ -19,6 +19,8 @@ opt-level = 2
 
 # Smaller, faster release binary: whole-program optimisation and no debug symbols.
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true
+# Nothing here catches panics; aborting drops the unwinding tables.
+panic = "abort"

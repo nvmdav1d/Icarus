@@ -75,6 +75,131 @@ pub async fn sgdb_image(
 }
 
 #[derive(Deserialize)]
+struct SgdbChoiceRaw {
+    url: String,
+    #[serde(default)]
+    thumb: String,
+    #[serde(default)]
+    style: String,
+    #[serde(default)]
+    author: Option<SgdbAuthor>,
+}
+#[derive(Deserialize)]
+struct SgdbAuthor {
+    #[serde(default)]
+    name: String,
+}
+#[derive(Deserialize)]
+struct SgdbChoiceList {
+    #[serde(default)]
+    data: Vec<SgdbChoiceRaw>,
+}
+#[derive(Deserialize)]
+struct SgdbSearch {
+    #[serde(default)]
+    data: Vec<SgdbGameId>,
+}
+#[derive(Deserialize)]
+struct SgdbGameId {
+    id: u64,
+}
+
+fn choices_of(list: SgdbChoiceList) -> Vec<crate::CoverChoice> {
+    list.data
+        .into_iter()
+        .take(24)
+        .map(|g| {
+            let by = g.author.map(|a| a.name).filter(|n| !n.is_empty());
+            let label = match by {
+                Some(n) if !g.style.is_empty() => format!("{} by {n}", g.style),
+                Some(n) => format!("by {n}"),
+                None => g.style,
+            };
+            let thumb = if g.thumb.is_empty() {
+                g.url.clone()
+            } else {
+                g.thumb
+            };
+            crate::CoverChoice {
+                url: g.url,
+                thumb,
+                label,
+            }
+        })
+        .collect()
+}
+
+/// Up to 24 portrait covers for a game: by Steam appid, or (`name` given) found by name search.
+/// None when SteamGridDB cannot be reached.
+pub async fn sgdb_choices(
+    http: &reqwest::Client,
+    key: &str,
+    appid: u32,
+    name: Option<&str>,
+) -> Option<Vec<crate::CoverChoice>> {
+    sgdb_list(http, key, appid, name, Sgdb::Grid).await
+}
+
+/// Up to 24 wide banners ("heroes") for the game page, found the same way.
+pub async fn sgdb_banner_choices(
+    http: &reqwest::Client,
+    key: &str,
+    appid: u32,
+    name: Option<&str>,
+) -> Option<Vec<crate::CoverChoice>> {
+    sgdb_list(http, key, appid, name, Sgdb::Hero).await
+}
+
+async fn sgdb_list(
+    http: &reqwest::Client,
+    key: &str,
+    appid: u32,
+    name: Option<&str>,
+    kind: Sgdb,
+) -> Option<Vec<crate::CoverChoice>> {
+    let base = "https://www.steamgriddb.com/api/v2";
+    let (path, dims) = match kind {
+        Sgdb::Grid => ("grids", "600x900"),
+        Sgdb::Hero => ("heroes", "1920x620,3840x1240"),
+    };
+    let q = format!(
+        "dimensions={dims}&types=static&nsfw=false&humor=false&limit=24&mimes=image/png,image/jpeg"
+    );
+    let url = match name {
+        None => format!("{base}/{path}/steam/{appid}?{q}"),
+        Some(n) => {
+            let mut u = reqwest::Url::parse(&format!("{base}/search/autocomplete")).ok()?;
+            u.path_segments_mut().ok()?.push(n);
+            let r = http.get(u).bearer_auth(key).send().await.ok()?;
+            let found: SgdbSearch = r.error_for_status().ok()?.json().await.ok()?;
+            format!("{base}/{path}/game/{}?{q}", found.data.first()?.id)
+        }
+    };
+    let r = http.get(url).bearer_auth(key).send().await.ok()?;
+    if r.status() == reqwest::StatusCode::NOT_FOUND {
+        return Some(Vec::new());
+    }
+    let list: SgdbChoiceList = r.error_for_status().ok()?.json().await.ok()?;
+    Some(choices_of(list))
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::*;
+
+    #[test]
+    fn maps_choices() {
+        let l: SgdbChoiceList = serde_json::from_str(
+            r#"{"data":[{"url":"https://cdn2.steamgriddb.com/a.png","thumb":"https://cdn2.steamgriddb.com/t.png","style":"alternate","author":{"name":"Nacho"}},{"url":"https://x/b.png"}]}"#,
+        )
+        .unwrap();
+        let c = choices_of(l);
+        assert_eq!(c[0].label, "alternate by Nacho");
+        assert_eq!(c[1].thumb, "https://x/b.png");
+    }
+}
+
+#[derive(Deserialize)]
 struct NewsResp {
     appnews: NewsBody,
 }

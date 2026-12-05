@@ -1,4 +1,4 @@
-//! The Compatibility card on the game page: Wine prefix tools for Windows builds.
+//! Wine prefix tools for Windows builds, shown inside the game page's Settings widget.
 use super::*;
 use engine::WineAction;
 
@@ -32,24 +32,18 @@ fn wine_button(
 }
 
 impl AppView {
-    /// Wine tools for an installed Windows build (Steam or a local .exe).
-    /// Empty for games that are not installed; one line for native Mac builds.
-    pub(super) fn compat_section(
+    /// Rows of Wine tools for an installed Windows build (Steam or a local .exe), with the
+    /// last tool's status at the end. Empty when not installed or for native Mac builds.
+    pub(super) fn compat_rows(
         &mut self,
         id: u32,
         t: &Theme,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
-        if !matches!(self.state(id), InstallState::Installed { .. }) {
-            return div().into_any_element();
-        }
-        if self.installed_build.get(&id) == Some(&engine::OS_MAC) {
-            return div()
-                .px(px(S4))
-                .text_size(px(T_SMALL))
-                .text_color(t.text3)
-                .child("Native Mac build: Wine tools do not apply.")
-                .into_any_element();
+    ) -> Vec<AnyElement> {
+        if !matches!(self.state(id), InstallState::Installed { .. })
+            || self.installed_build.get(&id) == Some(&engine::OS_MAC)
+        {
+            return Vec::new();
         }
         let en = self.runs.get(&id) != Some(&RunState::Running);
         let chips: Vec<AnyElement> = COMPONENTS
@@ -140,7 +134,7 @@ impl AppView {
                 }));
         }
 
-        let rows: Vec<AnyElement> = vec![
+        let mut rows: Vec<AnyElement> = vec![
             components.into_any_element(),
             setting_row(
                 "Run a program in this prefix…",
@@ -177,7 +171,7 @@ impl AppView {
             .into_any_element(),
         ];
 
-        let status = self.wine_msg.get(&id).map(|(msg, done)| {
+        if let Some((msg, done)) = self.wine_msg.get(&id) {
             let failed = {
                 let m = msg.to_lowercase();
                 m.contains("fail") || m.contains("error") || m.contains("could not")
@@ -189,21 +183,17 @@ impl AppView {
             } else {
                 (msg.clone(), t.success)
             };
-            div()
-                .px(px(S4))
-                .text_size(px(T_SMALL))
-                .text_color(color)
-                .child(text)
-        });
-
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(S2 + 2.0))
-            .child(section_title("Compatibility", None, t))
-            .child(card_group(rows, t))
-            .children(status)
-            .into_any_element()
+            rows.push(
+                div()
+                    .px(px(S4))
+                    .py(px(S2))
+                    .text_size(px(T_SMALL))
+                    .text_color(color)
+                    .child(text)
+                    .into_any_element(),
+            );
+        }
+        rows
     }
 
     fn pick_and_run(&mut self, id: u32, cx: &mut Context<Self>) {

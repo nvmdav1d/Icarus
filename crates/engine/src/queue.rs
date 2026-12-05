@@ -52,6 +52,12 @@ pub struct Queue {
 }
 
 impl Queue {
+    /// Position in the queue, 0 = first.
+    #[cfg(test)]
+    pub fn position(&self, appid: u32) -> Option<usize> {
+        self.order.iter().position(|&x| x == appid)
+    }
+
     pub fn load(dir: &Path) -> Self {
         let mut q: Queue = std::fs::read(dir.join(FILE))
             .ok()
@@ -126,11 +132,6 @@ impl Queue {
         let id = self.order.remove(i);
         self.order.insert(to, id);
         true
-    }
-
-    /// Position in the queue, 0 = first.
-    pub fn position(&self, appid: u32) -> Option<usize> {
-        self.order.iter().position(|&x| x == appid)
     }
 }
 

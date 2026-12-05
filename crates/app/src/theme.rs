@@ -1,4 +1,5 @@
 //! Colours that follow the system appearance. Values are macOS system colours, not invented ones.
+use engine::CustomTheme;
 use gpui::{rgb, rgba, App, Global, Hsla, Window, WindowAppearance};
 
 // Type scale (px).
@@ -85,6 +86,23 @@ pub struct Scheme {
     poster: u32,
     accent: u32,
     text: u32,
+}
+
+impl Scheme {
+    /// The same colours as an editable custom theme with the given id and name.
+    pub fn to_custom(&self, id: &str, name: &str) -> CustomTheme {
+        CustomTheme {
+            id: id.into(),
+            name: name.into(),
+            dark: self.dark,
+            bg: self.bg,
+            sidebar: self.sidebar,
+            card: self.card,
+            poster: self.poster,
+            accent: self.accent,
+            text: self.text,
+        }
+    }
 }
 
 const fn s(
@@ -217,6 +235,44 @@ pub const SCHEMES: &[Scheme] = &[
 pub struct ThemeChoice(pub String);
 impl Global for ThemeChoice {}
 
+/// The user's custom themes, kept in sync with the engine; `custom:<id>` choices resolve here.
+#[derive(Default)]
+pub struct CustomThemes(pub Vec<CustomTheme>);
+impl Global for CustomThemes {}
+
+/// Id of the unsaved theme the editor is previewing.
+pub const DRAFT_ID: &str = "__draft";
+
+fn linear(c: u32) -> f64 {
+    let f = |v: u32| {
+        let v = v as f64 / 255.0;
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * f((c >> 16) & 0xff) + 0.7152 * f((c >> 8) & 0xff) + 0.0722 * f(c & 0xff)
+}
+
+/// WCAG contrast ratio of two 0xRRGGBB colours, 1.0 to 21.0.
+pub fn contrast_ratio(a: u32, b: u32) -> f64 {
+    let (la, lb) = (linear(a), linear(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// Body text below this ratio against the background is hard to read.
+pub const MIN_CONTRAST: f64 = 4.5;
+
+/// Parse six hex digits (an optional leading `#` is allowed).
+pub fn parse_hex(s: &str) -> Option<u32> {
+    let s = s.trim().trim_start_matches('#');
+    if s.len() != 6 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u32::from_str_radix(s, 16).ok()
+}
+
 fn alpha(c: u32, a: u8) -> Hsla {
     rgba((c << 8) | a as u32).into()
 }
@@ -230,6 +286,14 @@ impl Theme {
         if let Some(s) = SCHEMES.iter().find(|s| s.id == id) {
             return Self::scheme(s);
         }
+        if let Some(cid) = id.strip_prefix("custom:") {
+            let found = cx
+                .try_global::<CustomThemes>()
+                .and_then(|l| l.0.iter().find(|t| t.id == cid));
+            if let Some(t) = found {
+                return Self::custom(t);
+            }
+        }
         match window.appearance() {
             WindowAppearance::Dark | WindowAppearance::VibrantDark => Self::dark(),
             _ => Self::light(),
@@ -238,25 +302,40 @@ impl Theme {
 
     /// A scheme on top of the matching system palette: only surfaces, accent and text change.
     pub fn scheme(s: &Scheme) -> Self {
-        let base = if s.dark { Self::dark() } else { Self::light() };
+        Self::palette(
+            s.dark,
+            [s.bg, s.sidebar, s.card, s.poster, s.accent, s.text],
+        )
+    }
+
+    /// A user-made theme; same derivation as the built-in schemes.
+    pub fn custom(t: &CustomTheme) -> Self {
+        Self::palette(
+            t.dark,
+            [t.bg, t.sidebar, t.card, t.poster, t.accent, t.text],
+        )
+    }
+
+    fn palette(dark: bool, [bg, sidebar, card, poster, accent, text]: [u32; 6]) -> Self {
+        let base = if dark { Self::dark() } else { Self::light() };
         Self {
-            content: rgb(s.bg).into(),
-            sidebar: alpha(s.sidebar, 0xe6),
-            card: rgb(s.card).into(),
-            poster: rgb(s.poster).into(),
-            accent: rgb(s.accent).into(),
+            content: rgb(bg).into(),
+            sidebar: alpha(sidebar, 0xe6),
+            card: rgb(card).into(),
+            poster: rgb(poster).into(),
+            accent: rgb(accent).into(),
             // Light accents (pastels) need dark text on them.
-            accent_text: if Hsla::from(rgb(s.accent)).l > 0.68 {
+            accent_text: if Hsla::from(rgb(accent)).l > 0.68 {
                 rgb(0x111111).into()
             } else {
                 rgb(0xffffff).into()
             },
-            selected: alpha(s.accent, 0x40),
-            focus_ring: alpha(s.accent, 0x80),
-            selection: alpha(s.accent, 0x55),
-            text: alpha(s.text, 0xe6),
-            text2: alpha(s.text, 0x99),
-            text3: alpha(s.text, 0x70),
+            selected: alpha(accent, 0x40),
+            focus_ring: alpha(accent, 0x80),
+            selection: alpha(accent, 0x55),
+            text: alpha(text, 0xe6),
+            text2: alpha(text, 0x99),
+            text3: alpha(text, 0x70),
             ..base
         }
     }
@@ -322,5 +401,28 @@ impl Theme {
             control_border: rgba(0x00000021).into(),
             selection: rgb(0xb3d7ff).into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn contrast() {
+        assert!((contrast_ratio(0x000000, 0xffffff) - 21.0).abs() < 0.01);
+        assert!((contrast_ratio(0x777777, 0x777777) - 1.0).abs() < 1e-9);
+        assert!(contrast_ratio(0x777777, 0x888888) < MIN_CONTRAST);
+        // Symmetric.
+        assert_eq!(contrast_ratio(1, 0xabcdef), contrast_ratio(0xabcdef, 1));
+    }
+
+    #[test]
+    fn hex() {
+        assert_eq!(parse_hex("#0a84ff"), Some(0x0a84ff));
+        assert_eq!(parse_hex(" FFFFFF "), Some(0xffffff));
+        assert_eq!(parse_hex("fff"), None);
+        assert_eq!(parse_hex("12345g"), None);
+        assert_eq!(parse_hex("+12345"), None);
     }
 }

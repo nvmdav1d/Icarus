@@ -209,7 +209,7 @@ impl AppView {
 
         // Appearance: a swatch per theme, then motion.
         let current = p.theme.clone();
-        let swatch = |id: &'static str, name: &'static str, look: Theme, cx: &mut Context<Self>| {
+        let swatch = |id: String, name: String, look: Theme, cx: &mut Context<Self>| {
             let on = current == id;
             div()
                 .id(SharedString::from(format!("theme-{id}")))
@@ -219,8 +219,8 @@ impl AppView {
                 .gap(px(S1))
                 .cursor_pointer()
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.set_prefs(|p| p.theme = id.to_string());
-                    cx.set_global(crate::theme::ThemeChoice(id.to_string()));
+                    this.set_prefs(|p| p.theme = id.clone());
+                    cx.set_global(crate::theme::ThemeChoice(id.clone()));
                     cx.notify();
                 }))
                 .child(
@@ -271,10 +271,40 @@ impl AppView {
             sidebar: t.sidebar,
             ..Theme::scheme(&crate::theme::SCHEMES[0])
         };
-        let mut swatches = vec![swatch("system", "System", system_look, cx)];
+        let mut swatches = vec![swatch("system".into(), "System".into(), system_look, cx)];
         for sc in crate::theme::SCHEMES {
-            swatches.push(swatch(sc.id, sc.name, Theme::scheme(sc), cx));
+            swatches.push(swatch(sc.id.into(), sc.name.into(), Theme::scheme(sc), cx));
         }
+        // Custom themes: swatch plus Edit / Export / Delete, then New and Import.
+        let mut custom = Vec::new();
+        let saved: Vec<engine::CustomTheme> = cx
+            .try_global::<crate::theme::CustomThemes>()
+            .map(|g| {
+                g.0.iter()
+                    .filter(|c| c.id != crate::theme::DRAFT_ID)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        for c in saved {
+            let sw = swatch(
+                format!("custom:{}", c.id),
+                c.name.clone(),
+                Theme::custom(&c),
+                cx,
+            );
+            let actions = self.custom_theme_actions(c, t, cx);
+            custom.push(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(S1))
+                    .child(sw)
+                    .child(actions)
+                    .into_any_element(),
+            );
+        }
+        custom.extend(self.new_theme_tiles(t, cx));
         col.push(
             div()
                 .flex()
@@ -282,6 +312,8 @@ impl AppView {
                 .gap(px(S2))
                 .child(section_title("Appearance", None, t))
                 .child(div().flex().flex_wrap().gap(px(S3)).children(swatches))
+                .child(section_title("Custom", None, t))
+                .child(div().flex().flex_wrap().gap(px(S3)).children(custom))
                 .child(card_group(
                     vec![setting_row(
                         "Reduce motion",
@@ -304,13 +336,22 @@ impl AppView {
         col.push(group(
             "Library",
             "",
-            vec![setting_row(
-                "Show Steam news on game pages",
-                "Official announcements from the developer",
-                flip("pref-news", p.show_news, |p| p.show_news = !p.show_news, cx),
-                t,
-            )
-            .into_any_element()],
+            vec![
+                setting_row(
+                    "Show Steam news on game pages",
+                    "Official announcements from the developer",
+                    flip("pref-news", p.show_news, |p| p.show_news = !p.show_news, cx),
+                    t,
+                )
+                .into_any_element(),
+                setting_row(
+                    "Metal HUD",
+                    "Shows FPS and GPU use over games",
+                    flip("pref-hud", p.metal_hud, |p| p.metal_hud = !p.metal_hud, cx),
+                    t,
+                )
+                .into_any_element(),
+            ],
             t,
         ));
 

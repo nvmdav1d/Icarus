@@ -48,6 +48,7 @@ enum Act {
     Update,
     RenameGame,
     SetCover,
+    ChangeCover,
     /// Opens the Genre submenu of the Filter popover.
     Genres,
     Genre(usize),
@@ -339,6 +340,7 @@ impl AppView {
         if engine::is_local(id) {
             rows.push(item(Act::RenameGame, Some("pencil"), "Rename\u{2026}"));
         }
+        rows.push(item(Act::ChangeCover, Some("grid"), "Change Cover\u{2026}"));
         rows.push(item(Act::SetCover, Some("grid"), "Set Cover\u{2026}"));
         rows.push(Row::Sep);
         rows.push(with(
@@ -479,6 +481,11 @@ impl AppView {
             Act::SetCover => {
                 if let Some(id) = game {
                     self.pick_cover(id, cx);
+                }
+            }
+            Act::ChangeCover => {
+                if let Some(id) = game {
+                    self.open_cover_picker(id, cx);
                 }
             }
             Act::Genre(i) => {

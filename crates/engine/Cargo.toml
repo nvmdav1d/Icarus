@@ -17,7 +17,7 @@ toml = "1.2.3"
 steam-vent-proto = "0.5.2"
 serde = { version = "1.0.229", features = ["derive"] }
 sha1 = "0.11.0"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 
 [dev-dependencies]
 anyhow.workspace = true

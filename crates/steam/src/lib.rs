@@ -3,6 +3,7 @@ pub mod assets;
 pub mod cloud;
 pub mod collections;
 pub mod content;
+pub mod family;
 pub mod meta;
 pub mod social;
 pub mod stats;

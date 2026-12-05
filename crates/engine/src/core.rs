@@ -268,6 +268,41 @@ impl Core {
                 Ok(())
             }),
             // TODO(agents): each arm below is filled in by its owner.
+            Command::GetThemes => self.emit_themes(),
+            Command::SaveTheme(t) => self.spawn(|c| async move {
+                crate::themes::save(&c.support, t)?;
+                c.emit_themes();
+                Ok(())
+            }),
+            Command::DeleteTheme(id) => self.spawn(|c| async move {
+                crate::themes::delete(&c.support, &id)?;
+                let p = {
+                    let mut p = lock(&c.prefs);
+                    if p.theme == format!("custom:{id}") {
+                        p.theme = "system".into();
+                        Some(p.clone())
+                    } else {
+                        None
+                    }
+                };
+                if let Some(p) = p {
+                    let b =
+                        serde_json::to_vec_pretty(&p).map_err(|e| Error::Other(e.to_string()))?;
+                    store::write_atomic(&c.support.join("prefs.json"), &b)?;
+                    c.emit_prefs();
+                }
+                c.emit_themes();
+                Ok(())
+            }),
+            Command::ImportTheme(path) => self.spawn(|c| async move {
+                crate::themes::import(&c.support, &path)?;
+                c.emit_themes();
+                Ok(())
+            }),
+            Command::ExportTheme(id, path) => {
+                self.spawn(|c| async move { crate::themes::export(&c.support, &id, &path) })
+            }
+            Command::SyncCloud(id) => self.spawn(|c| async move { c.sync_cloud_now(id).await }),
             Command::RenameLocal(id, name) => self.spawn(|c| async move {
                 {
                     let mut sh = lock(&c.sh);
@@ -341,11 +376,70 @@ impl Core {
                 Ok(())
             }),
             Command::Hero(id) => self.spawn(|c| async move { c.hero(id).await }),
-            // TODO(covers agent): FetchImages, CoverChoices, UseCover, ResetCover.
-            Command::FetchImages(_)
-            | Command::CoverChoices(_)
-            | Command::UseCover(..)
-            | Command::ResetCover(_) => {}
+            Command::FetchImages(urls) => {
+                crate::images::fetch(self.http.clone(), self.ev.clone(), urls)
+            }
+            Command::CoverChoices(id) => self.spawn(|c| async move { c.cover_choices(id).await }),
+            Command::UseCover(id, url) => self.spawn(|c| async move {
+                let src = crate::images::download(&c.http, &url).await?;
+                let thumb =
+                    tokio::task::spawn_blocking(move || art::set_cover(&art::dir(), id, &src))
+                        .await
+                        .map_err(|e| Error::Other(e.to_string()))??;
+                c.emit(Event::Art {
+                    appid: id,
+                    path: thumb,
+                    portrait: true,
+                });
+                Ok(())
+            }),
+            Command::ResetCover(id) => self.spawn(|c| async move {
+                let _ =
+                    tokio::task::spawn_blocking(move || art::reset_cover(&art::dir(), id)).await;
+                if crate::is_local(id) {
+                    c.load_local_art(Some(id));
+                } else {
+                    c.load_art(vec![id]);
+                }
+                Ok(())
+            }),
+            Command::BannerChoices(id) => self.spawn(|c| async move { c.banner_choices(id).await }),
+            Command::UseBanner(id, url) => self.spawn(|c| async move {
+                let src =
+                    crate::images::download_to(&c.http, &url, crate::images::BANNER_WIDTH).await?;
+                let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
+                let dest = art::dir().join(format!("{id}.custom-hero.{ext}"));
+                // Only one custom banner at a time, whatever type the last one was.
+                for old in ["jpg", "png"] {
+                    let _ =
+                        tokio::fs::remove_file(art::dir().join(format!("{id}.custom-hero.{old}")))
+                            .await;
+                }
+                let to = dest.clone();
+                tokio::task::spawn_blocking(move || -> Result<(), Error> {
+                    if let Some(d) = to.parent() {
+                        std::fs::create_dir_all(d)?;
+                    }
+                    // The download may be a PNG: keep it as a file the UI can load either way.
+                    std::fs::copy(&src, &to)?;
+                    Ok(())
+                })
+                .await
+                .map_err(|e| Error::Other(e.to_string()))??;
+                c.emit(Event::Hero {
+                    appid: id,
+                    path: dest,
+                });
+                Ok(())
+            }),
+            Command::ResetBanner(id) => self.spawn(|c| async move {
+                for ext in ["jpg", "png"] {
+                    let _ =
+                        tokio::fs::remove_file(art::dir().join(format!("{id}.custom-hero.{ext}")))
+                            .await;
+                }
+                c.hero(id).await
+            }),
             Command::Meta(id) if crate::is_local(id) => {}
             Command::Meta(id) => self.spawn(|c| async move {
                 let conn = c.conn().ok();
@@ -375,7 +469,10 @@ impl Core {
                 c.emit(Event::Achievements { appid: id, items });
                 Ok(())
             }),
-            Command::GetPrefs => self.emit_prefs(),
+            Command::GetPrefs => {
+                self.emit_prefs();
+                self.emit_themes();
+            }
             Command::GetShelves => {
                 let sh = store::load_shelves(&self.support);
                 self.emit(Event::Shelves(sh));
@@ -571,6 +668,10 @@ impl Core {
         self.refresh().await
     }
 
+    fn emit_themes(&self) {
+        self.emit(Event::Themes(crate::themes::load_all(&self.support)));
+    }
+
     fn emit_prefs(&self) {
         self.emit(Event::Prefs {
             prefs: lock(&self.prefs).clone(),
@@ -622,8 +723,28 @@ impl Core {
                 name: g.name().to_string(),
                 playtime_min: g.playtime_forever() as u32,
                 last_played: g.rtime_last_played(),
+                family: false,
             })
             .collect();
+        // Family Sharing is optional: a failure here must not hide the games you own.
+        match steam::family::shared_apps(&conn).await {
+            Ok(shared) => {
+                let own: std::collections::HashSet<u32> = games.iter().map(|g| g.appid).collect();
+                games.extend(
+                    shared
+                        .into_iter()
+                        .filter(|s| !own.contains(&s.appid))
+                        .map(|s| Game {
+                            appid: s.appid,
+                            name: s.name,
+                            playtime_min: s.playtime_min,
+                            last_played: s.last_played,
+                            family: true,
+                        }),
+                );
+            }
+            Err(e) => tracing::warn!(error = %e, "family library unavailable"),
+        }
         games.sort_by_key(|g| g.name.to_lowercase());
         store::save_library(&self.support, &games)?;
         let ids: Vec<u32> = games.iter().map(|g| g.appid).collect();
@@ -672,6 +793,87 @@ impl Core {
         );
     }
 
+    async fn cover_choices(&self, appid: u32) -> Result<(), Error> {
+        let Some(key) = lock(&self.sgdb_key).clone() else {
+            self.emit(Event::CoverChoices {
+                appid,
+                items: Vec::new(),
+            });
+            self.notice("Add your SteamGridDB key in Settings to pick covers");
+            return Ok(());
+        };
+        let name = crate::is_local(appid)
+            .then(|| lock(&self.sh).installs.get(&appid).map(|r| r.name.clone()))
+            .flatten();
+        // A game added from disk is looked up by name; with no record there is nothing to ask.
+        if crate::is_local(appid) && name.is_none() {
+            self.emit(Event::CoverChoices {
+                appid,
+                items: Vec::new(),
+            });
+            return Ok(());
+        }
+        let Some(items) = web::sgdb_choices(&self.http, &key, appid, name.as_deref()).await else {
+            // Offline, a revoked key or SteamGridDB down: say so instead of "no covers".
+            self.emit(Event::CoverChoices {
+                appid,
+                items: Vec::new(),
+            });
+            self.notice(
+                "Could not reach SteamGridDB. Check your connection and your key in Settings.",
+            );
+            return Ok(());
+        };
+        crate::images::fetch(
+            self.http.clone(),
+            self.ev.clone(),
+            items.iter().map(|c| c.thumb.clone()).collect(),
+        );
+        self.emit(Event::CoverChoices { appid, items });
+        Ok(())
+    }
+
+    async fn banner_choices(&self, appid: u32) -> Result<(), Error> {
+        let Some(key) = lock(&self.sgdb_key).clone() else {
+            self.emit(Event::BannerChoices {
+                appid,
+                items: Vec::new(),
+            });
+            self.notice("Add your SteamGridDB key in Settings to pick banners");
+            return Ok(());
+        };
+        let name = crate::is_local(appid)
+            .then(|| lock(&self.sh).installs.get(&appid).map(|r| r.name.clone()))
+            .flatten();
+        // A game added from disk is looked up by name; with no record there is nothing to ask.
+        if crate::is_local(appid) && name.is_none() {
+            self.emit(Event::BannerChoices {
+                appid,
+                items: Vec::new(),
+            });
+            return Ok(());
+        }
+        let Some(items) = web::sgdb_banner_choices(&self.http, &key, appid, name.as_deref()).await
+        else {
+            // Offline, a revoked key or SteamGridDB down: say so instead of "no covers".
+            self.emit(Event::BannerChoices {
+                appid,
+                items: Vec::new(),
+            });
+            self.notice(
+                "Could not reach SteamGridDB. Check your connection and your key in Settings.",
+            );
+            return Ok(());
+        };
+        crate::images::fetch(
+            self.http.clone(),
+            self.ev.clone(),
+            items.iter().map(|c| c.thumb.clone()).collect(),
+        );
+        self.emit(Event::BannerChoices { appid, items });
+        Ok(())
+    }
+
     /// Keys or the art preference changed: look at every cover again (cached files are reused).
     fn refetch_all_art(&self) {
         let ids = store::load_library(&self.support)
@@ -685,6 +887,17 @@ impl Core {
     async fn hero(&self, appid: u32) -> Result<(), Error> {
         let dir = store::cache().join("art");
         tokio::fs::create_dir_all(&dir).await?;
+        // A banner the user picked beats everything else.
+        for ext in ["jpg", "png"] {
+            let custom = dir.join(format!("{appid}.custom-hero.{ext}"));
+            if custom.exists() {
+                self.emit(Event::Hero {
+                    appid,
+                    path: custom,
+                });
+                return Ok(());
+            }
+        }
         let (key, prefer) = (
             lock(&self.sgdb_key).clone(),
             lock(&self.prefs).prefer_steamgriddb,
@@ -1108,7 +1321,8 @@ impl Core {
                 old: p.old,
                 key: p.key,
                 dir: dir.clone(),
-                concurrency: 8,
+                // Enough chunks in flight to keep a fast link busy despite per-request latency.
+                concurrency: 24,
                 progress: progress.clone(),
             };
             // Transient network trouble: install resumes from its saved state, so just try again.
@@ -1259,6 +1473,7 @@ impl Core {
                         name: r.name.clone(),
                         playtime_min: p.minutes,
                         last_played: p.last_played,
+                        family: false,
                     }
                 }),
         );
@@ -1437,7 +1652,22 @@ impl Core {
         game_dir: &std::path::Path,
         conn: &Connection,
     ) -> cloud::Roots {
-        cloud::Roots::for_prefix(prefix, appid, game_dir, conn.steam_id().steam64())
+        let steamid = conn.steam_id().steam64();
+        if lock(&self.sh)
+            .installs
+            .get(&appid)
+            .is_some_and(|r| r.os == OS_MAC)
+        {
+            // A native Mac game keeps its saves in the real Library folders, not a Wine prefix.
+            let api = self.support.join(format!("cloud-files/{appid}"));
+            // Never a relative home: an unset HOME must not put saves in the working directory.
+            let home = std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|h| h.is_absolute())
+                .unwrap_or_else(|| self.support.join("no-home"));
+            return cloud::Roots::native_mac(&home, api, game_dir, steamid);
+        }
+        cloud::Roots::for_prefix(prefix, appid, game_dir, steamid)
     }
 
     /// Pull cloud saves before the game starts. Failures are reported but never block playing.
@@ -1479,6 +1709,123 @@ impl Core {
         }
     }
 
+    /// Auto-Cloud rules for the build that is installed (Windows and Mac name different folders).
+    async fn cloud_rules(&self, conn: &Connection, appid: u32) -> Vec<steam::content::CloudRule> {
+        let os = lock(&self.sh)
+            .installs
+            .get(&appid)
+            .map_or(OS_WINDOWS, |r| r.os);
+        steam::content::app_info_text(conn, appid)
+            .await
+            .and_then(|vdf| steam::content::parse_app_info_for(&vdf, os))
+            .map(|i| i.cloud)
+            .unwrap_or_default()
+    }
+
+    /// The "Sync now" button: pull, then push, ignoring what earlier syncs have already seen.
+    async fn sync_cloud_now(&self, appid: u32) -> Result<(), Error> {
+        if crate::is_local(appid) {
+            return Err(Error::Other(
+                "Games added from disk have no Steam Cloud saves.".into(),
+            ));
+        }
+        let (rec, running) = {
+            let sh = lock(&self.sh);
+            (
+                sh.installs.get(&appid).filter(|r| r.complete).cloned(),
+                sh.running.contains_key(&appid),
+            )
+        };
+        let rec = rec.ok_or_else(|| {
+            Error::Other("Install the game first, so the saves have somewhere to go.".into())
+        })?;
+        if running {
+            return Err(Error::Other(
+                "Close the game first: syncing while it runs could overwrite its saves.".into(),
+            ));
+        }
+        let conn = self.conn()?;
+        let prefix = runner::prefix_dir(&format!("app{appid}"));
+        if rec.os != OS_MAC {
+            // Windows saves live in the game's Wine prefix, which must exist before files go in.
+            let settings = runner::settings::load(&runner::settings::settings_path(appid))?;
+            let runner = match &settings.runner {
+                Some(id) => self.runners.iter().find(|r| r.id() == id),
+                None => self.runners.first(),
+            }
+            .cloned()
+            .ok_or_else(|| {
+                Error::Other(
+                    "No Wine runner found: the Windows saves live in a Wine prefix.".into(),
+                )
+            })?;
+            let p = prefix.clone();
+            tokio::task::spawn_blocking(move || runner.create_prefix(&p))
+                .await
+                .map_err(|e| Error::Other(e.to_string()))??;
+        }
+        cloud::forget_changelist(&self.support, appid)?;
+        self.emit(Event::Cloud {
+            appid,
+            state: CloudState::Syncing,
+        });
+        let rules = self.cloud_rules(&conn, appid).await;
+        let roots = self.cloud_roots(appid, &prefix, &rec.dir, &conn);
+        let remote = cloud::SteamRemote {
+            conn,
+            http: self.http.clone(),
+            appid,
+        };
+        let result = async {
+            let down = cloud::sync_down(&remote, &roots, &self.support, appid).await?;
+            let up = cloud::sync_up(&remote, &roots, &rules, &self.support, appid).await?;
+            Ok::<_, Error>((down, up))
+        };
+        let (down, up) = match tokio::time::timeout(Duration::from_secs(120), result).await {
+            Ok(Ok(r)) => r,
+            Ok(Err(e)) => {
+                let msg = format!("Cloud sync failed: {e}");
+                self.emit(Event::Cloud {
+                    appid,
+                    state: CloudState::Failed(msg.clone()),
+                });
+                return Err(Error::Other(msg));
+            }
+            Err(_) => {
+                let msg = "Cloud sync timed out.".to_string();
+                self.emit(Event::Cloud {
+                    appid,
+                    state: CloudState::Failed(msg.clone()),
+                });
+                return Err(Error::Other(msg));
+            }
+        };
+        self.emit(Event::Cloud {
+            appid,
+            state: CloudState::Done {
+                downloaded: down.downloaded,
+                uploaded: up.uploaded,
+            },
+        });
+        let name = rec.name;
+        self.notice(if down.downloaded + up.uploaded > 0 {
+            format!(
+                "{name}: Steam Cloud synced ({} downloaded, {} uploaded).",
+                down.downloaded, up.uploaded
+            )
+        } else if down.failed > 0 {
+            format!(
+                "{name}: {} cloud file(s) could not be downloaded.",
+                down.failed
+            )
+        } else if rules.is_empty() {
+            format!("{name}: Steam Cloud has no saves to sync for this build.")
+        } else {
+            format!("{name}: saves are already in sync with Steam Cloud.")
+        });
+        Ok(())
+    }
+
     /// Push changed saves after the game exits.
     async fn cloud_up(&self, appid: u32, prefix: &std::path::Path, game_dir: &std::path::Path) {
         let Ok(conn) = self.conn() else { return };
@@ -1486,10 +1833,7 @@ impl Core {
             appid,
             state: CloudState::Syncing,
         });
-        let rules = match steam::content::app_info(&conn, appid).await {
-            Ok(i) => i.cloud,
-            Err(_) => Vec::new(),
-        };
+        let rules = self.cloud_rules(&conn, appid).await;
         let roots = self.cloud_roots(appid, prefix, game_dir, &conn);
         let remote = cloud::SteamRemote {
             conn,
@@ -1527,7 +1871,9 @@ impl Core {
             let os = if rec.os == OS_MAC { "Mac" } else { "Windows" };
             Error::Other(format!("Steam lists no {os} launch option for this game."))
         })?;
-        let settings = runner::settings::load(&runner::settings::settings_path(appid))?;
+        let mut settings = runner::settings::load(&runner::settings::settings_path(appid))?;
+        let hud_global = lock(&self.prefs).metal_hud;
+        runner::settings::apply_hud(&mut settings.env, settings.hud, hud_global);
         if rec.os == OS_MAC {
             return self.play_native(appid, &rec, entry, settings).await;
         }
@@ -1618,7 +1964,7 @@ impl Core {
         Ok(())
     }
 
-    /// A native macOS build: no Wine prefix, no Steamworks bridge (it is a Windows DLL).
+    /// A native macOS build: no Wine prefix; Steamworks through crates/bridge-mac.
     /// TODO: Steam Cloud for native games (Mac roots such as MacAppSupport); skipped for now.
     async fn play_native(
         self: &Arc<Self>,
@@ -1631,11 +1977,32 @@ impl Core {
             appid,
             state: RunState::Starting,
         });
+        let cloud_on = lock(&self.prefs).cloud_sync && !crate::is_local(appid);
+        if cloud_on {
+            self.cloud_down(appid, std::path::Path::new(""), &rec.dir)
+                .await;
+        }
         let args = [entry.args.trim(), settings.args.trim()]
             .into_iter()
             .filter(|a| !a.is_empty())
             .collect::<Vec<_>>()
             .join(" ");
+        // Steamworks: our steamclient.dylib answers as the signed-in user (runner::macsteam).
+        let (conn, account) = {
+            let sh = lock(&self.sh);
+            (sh.conn.clone(), sh.account.clone())
+        };
+        let steam = conn
+            .filter(|_| !crate::is_local(appid))
+            .map(|conn| runner::SteamSession {
+                steamid: conn.steam_id().steam64(),
+                persona: account,
+                appid,
+                language: "english".into(),
+                link_port: self.link_port,
+                link_token: self.link_token,
+            });
+        let signed_in = steam.is_some();
         let req = runner::native::NativeRequest {
             appid,
             dir: rec.dir.clone(),
@@ -1643,6 +2010,7 @@ impl Core {
             args,
             workdir: entry.workingdir.clone(),
             env: settings.env,
+            steam,
         };
         let started =
             tokio::task::spawn_blocking(move || -> Result<(runner::Game, bool), Error> {
@@ -1662,13 +2030,22 @@ impl Core {
                 return Err(e);
             }
         };
+        // Why Steamworks is unavailable, if it is: not signed in, or the bridge did not start.
         if needs_steam {
-            self.notice(
-                "This Mac build uses Steamworks. If it quits right away, it needs Steam for Mac \
-                 running, or install the Windows build instead (game settings).",
-            );
+            let why = if !signed_in {
+                Some("you are not signed in".to_string())
+            } else {
+                game.bridge_error().map(str::to_string)
+            };
+            if let Some(why) = why {
+                self.notice(format!(
+                    "This Mac build uses Steamworks, which is unavailable ({why}). If it quits right \
+                     away, install the Windows build instead (game settings)."
+                ));
+            }
         }
-        self.watch(appid, Arc::new(Mutex::new(game)), None);
+        let cloud = (PathBuf::new(), rec.dir.clone());
+        self.watch(appid, Arc::new(Mutex::new(game)), cloud_on.then_some(cloud));
         Ok(())
     }
 

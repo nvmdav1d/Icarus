@@ -384,7 +384,12 @@ impl AppView {
                     div()
                         .relative()
                         .flex_none()
-                        .child(friend_avatar(&f.avatar, &f.name, 32., t))
+                        .child(friend_avatar(
+                            self.url_images.get(&f.avatar),
+                            &f.name,
+                            32.,
+                            t,
+                        ))
                         .child(
                             div()
                                 .absolute()

@@ -19,6 +19,37 @@ pub struct GameSettings {
     /// Which build to download. Auto = Windows (our Steamworks bridge only exists for Windows);
     /// Mac = the native build, if the game has one.
     pub build: Build,
+    /// Apple's Metal performance HUD (FPS, frame time, GPU) over this game.
+    pub hud: Hud,
+}
+
+/// Per-game Metal HUD choice: follow the app-wide setting, or force it on or off.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Hud {
+    #[default]
+    Default,
+    On,
+    Off,
+}
+
+/// Whether the Metal HUD should be on: the per-game choice, else the app-wide default.
+pub fn hud_enabled(hud: Hud, global: bool) -> bool {
+    match hud {
+        Hud::On => true,
+        Hud::Off => false,
+        Hud::Default => global,
+    }
+}
+
+/// Sets `MTL_HUD_ENABLED=1` when the HUD is wanted (a value the user already put in `env` wins).
+/// Off removes it from `env`.
+pub fn apply_hud(env: &mut BTreeMap<String, String>, hud: Hud, global: bool) {
+    if hud_enabled(hud, global) {
+        env.entry("MTL_HUD_ENABLED".into())
+            .or_insert_with(|| "1".into());
+    } else if hud == Hud::Off {
+        env.remove("MTL_HUD_ENABLED");
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -56,6 +87,22 @@ pub fn save(path: &Path, s: &GameSettings) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hud_env() {
+        assert!(hud_enabled(Hud::On, false) && hud_enabled(Hud::Default, true));
+        assert!(!hud_enabled(Hud::Off, true) && !hud_enabled(Hud::Default, false));
+        let mut e = BTreeMap::new();
+        apply_hud(&mut e, Hud::Default, false);
+        assert!(e.is_empty());
+        apply_hud(&mut e, Hud::Default, true);
+        assert_eq!(e["MTL_HUD_ENABLED"], "1");
+        apply_hud(&mut e, Hud::Off, true);
+        assert!(e.is_empty());
+        e.insert("MTL_HUD_ENABLED".into(), "0".into());
+        apply_hud(&mut e, Hud::On, false);
+        assert_eq!(e["MTL_HUD_ENABLED"], "0");
+    }
 
     #[test]
     fn roundtrip_and_defaults() {

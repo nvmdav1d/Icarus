@@ -8,8 +8,10 @@ mod friends;
 mod home;
 mod library;
 mod menu;
+mod palette;
 mod profile;
 mod settings;
+mod theme_editor;
 
 use crate::field::{FieldEvent, TextField};
 use crate::theme::*;
@@ -42,6 +44,8 @@ enum Filter {
     Installed,
     Recent,
     Favorites,
+    /// Games shared with you through Steam Family Sharing.
+    Family,
     Hidden,
     Collection(usize),
 }
@@ -192,6 +196,10 @@ struct Perf {
 static NOT_INSTALLED: InstallState = InstallState::NotInstalled;
 
 pub struct AppView {
+    /// Avatar URLs already requested from the engine (a failed one is not asked for again).
+    avatars_asked: HashSet<String>,
+    /// Sidebar: show every collection instead of the first few.
+    side_coll_all: bool,
     /// Decoded covers and heroes, bounded (see imgcache).
     images: Entity<crate::imgcache::LruImages>,
     /// Engine event loop; dropped (cancelled) with the view.
@@ -251,6 +259,11 @@ pub struct AppView {
     pub(crate) url_images: HashMap<String, PathBuf>,
     /// SteamGridDB covers per game, once asked for.
     pub(crate) cover_choices: HashMap<u32, Vec<engine::CoverChoice>>,
+    /// The game whose cover picker is open.
+    pub(crate) cover_picker: Option<u32>,
+    /// The picker is showing banners (the wide game-page image) instead of covers.
+    pub(crate) cover_banner: bool,
+    pub(crate) banner_choices: HashMap<u32, Vec<engine::CoverChoice>>,
     /// False while the Steam connection is down (reconnecting).
     pub(crate) online: bool,
     pub(crate) meta: HashMap<u32, engine::AppMeta>,
@@ -291,6 +304,11 @@ pub struct AppView {
     /// Local game being renamed, and its name field.
     renaming: Option<u32>,
     rename_field: Entity<TextField>,
+    /// Command palette (Cmd-K): open state and its query field.
+    palette: Option<palette::Palette>,
+    palette_field: Entity<TextField>,
+    /// Custom theme editor, when open.
+    theme_editor: Option<theme_editor::ThemeEditor>,
 }
 
 impl AppView {
@@ -309,6 +327,8 @@ impl AppView {
         let web_field = cx.new(|cx| TextField::new(cx, "Paste API key", true));
         let coll_field = cx.new(|cx| TextField::new(cx, "Collection name", false));
         let rename_field = cx.new(|cx| TextField::new(cx, "Game name", false));
+        let palette_field = Self::new_palette_field(cx);
+        Self::subscribe_palette(&palette_field, window, cx);
 
         cx.subscribe_in(
             &rename_field,
@@ -427,8 +447,11 @@ impl AppView {
         user.read(cx).focus(window);
         Self {
             _events: events,
-            // ~1 MB per 400px thumbnail: enough for a full screen of tiles plus scrollback.
-            images: crate::imgcache::LruImages::new(160, cx),
+            avatars_asked: HashSet::new(),
+            side_coll_all: false,
+            // ~1 MB per decoded 400px thumbnail (a hero is ~5 MB): 64 covers a screen of tiles plus
+            // scrollback without holding hundreds of MB.
+            images: crate::imgcache::LruImages::new(64, cx),
             engine,
             session: Session::Connecting,
             games: Arc::new(Vec::new()),
@@ -486,6 +509,9 @@ impl AppView {
             friends: Vec::new(),
             url_images: HashMap::new(),
             cover_choices: HashMap::new(),
+            cover_banner: false,
+            banner_choices: HashMap::new(),
+            cover_picker: None,
             online: true,
             meta: HashMap::new(),
             lib_meta: HashMap::new(),
@@ -516,6 +542,9 @@ impl AppView {
             collapsed: HashSet::new(),
             renaming: None,
             rename_field,
+            palette: None,
+            theme_editor: None,
+            palette_field,
         }
     }
 
@@ -650,11 +679,28 @@ impl AppView {
                 self.url_images.extend(list);
                 true
             }
+            Event::Themes(list) => {
+                theme_editor::set_saved_themes(list, cx);
+                true
+            }
+            Event::BannerChoices { appid, items } => {
+                self.banner_choices.insert(appid, items);
+                true
+            }
             Event::CoverChoices { appid, items } => {
                 self.cover_choices.insert(appid, items);
                 true
             }
             Event::Friends(f) => {
+                let want: Vec<String> = f
+                    .iter()
+                    .map(|x| x.avatar.clone())
+                    .filter(|u| u.starts_with("https://") && !self.url_images.contains_key(u))
+                    .filter(|u| self.avatars_asked.insert(u.clone()))
+                    .collect();
+                if !want.is_empty() {
+                    self.engine.send(Command::FetchImages(want));
+                }
                 self.friends = f;
                 self.home_rev += 1;
                 matches!(self.route, Route::Friends | Route::Home | Route::Profile)
@@ -1079,6 +1125,7 @@ impl AppView {
             Filter::Installed => "Installed".into(),
             Filter::Recent => "Recently Played".into(),
             Filter::Favorites => "Favorites".into(),
+            Filter::Family => "Family Shared".into(),
             Filter::Hidden => "Hidden".into(),
             Filter::Collection(i) => self
                 .shelves
@@ -1125,7 +1172,22 @@ impl AppView {
         if m.control || m.alt {
             return;
         }
-        if self.renaming.is_some() {
+        if self.theme_editor.is_some() {
+            if k == "escape" {
+                self.cancel_theme_editor(cx);
+                cx.stop_propagation();
+            }
+            return;
+        }
+        if self.renaming.is_some() || self.palette.is_some() {
+            return;
+        }
+        if self.cover_picker.is_some() {
+            if k == "escape" {
+                self.cover_picker = None;
+                cx.stop_propagation();
+                cx.notify();
+            }
             return;
         }
         if self.menu.is_some() {
@@ -1350,6 +1412,7 @@ impl AppView {
                     Filter::Installed => self.is_installed(id),
                     Filter::Recent => g.last_played > 0,
                     Filter::Favorites => self.fav.contains(&id),
+                    Filter::Family => g.family,
                     Filter::Collection(_) => coll.as_ref().is_some_and(|c| c.contains(&id)),
                 };
                 if !in_filter {
@@ -1428,7 +1491,7 @@ impl AppView {
 
     /// Reorders `v` (already sorted) into sections, keeping the sort inside each, and returns
     /// the sections as (title, start, end).
-    fn group_sections(&self, v: &mut Vec<u32>) -> Vec<(SharedString, u32, u32)> {
+    fn group_sections(&self, v: &mut [u32]) -> Vec<(SharedString, u32, u32)> {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -1583,8 +1646,18 @@ impl gpui::Render for AppView {
         } else {
             None
         };
+        let covers = if signed_in {
+            self.cover_overlay(&t, cx)
+        } else {
+            None
+        };
         let rename = if signed_in {
             self.rename_overlay(&t, cx)
+        } else {
+            None
+        };
+        let palette = if signed_in {
+            self.palette_overlay(&t, cx)
         } else {
             None
         };
@@ -1618,6 +1691,11 @@ impl gpui::Render for AppView {
             )
             .on_action(cx.listener(|this, _: &crate::macos::AddGame, _, cx| this.add_games(cx)))
             .on_action(
+                cx.listener(|this, _: &crate::macos::OpenPalette, window, cx| {
+                    this.open_palette(window, cx)
+                }),
+            )
+            .on_action(
                 cx.listener(|this, _: &crate::macos::ShowDownloads, window, cx| {
                     this.goto(Route::Downloads, window, cx)
                 }),
@@ -1642,7 +1720,10 @@ impl gpui::Render for AppView {
             .text_size(px(T_BODY))
             .child(body)
             .children(overlay)
+            .children(covers)
             .children(rename)
+            .children(palette)
+            .children(self.theme_editor_overlay(&t, cx))
             .children(probe)
     }
 }
@@ -1798,6 +1879,7 @@ impl AppView {
     // -- shell --
 
     fn shell(&mut self, t: &Theme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        set_reduce_motion(self.prefs.reduce_motion);
         let main = match self.route {
             Route::Library(f) => self.library_view(f, t, window, cx),
             Route::Downloads => self.downloads_view(t, cx),
@@ -1818,17 +1900,16 @@ impl AppView {
             Route::Detail(id) => 16 + id as u64,
         };
         let page = div().size_full().flex().flex_col().child(main);
-        let main = appear(
-            gpui::ElementId::NamedInteger("page".into(), key),
-            page,
-            8.0,
-            self.prefs.reduce_motion,
-        );
+        // Into a game page slides forward, out of one slides back (widgets::page_in).
+        let detail = matches!(self.route, Route::Detail(_));
+        let main = page_in(key, detail, page, self.prefs.reduce_motion);
         let mut main_box = div()
             .flex_1()
             .h_full()
             .bg(t.content)
             .relative()
+            // Clips the page slide so it never paints over the sidebar.
+            .overflow_hidden()
             .flex()
             .flex_col()
             .min_w(px(0.))
@@ -2025,6 +2106,54 @@ impl AppView {
             .flex()
             .flex_col()
             .gap(px(S1));
+        if let Some(f) = self.download_fraction() {
+            bottom = bottom.child(
+                div()
+                    .id("side-dl")
+                    .mx(px(S1))
+                    .mb(px(S1))
+                    .p(px(S2 + 2.0))
+                    .rounded(px(R_MD))
+                    .bg(t.fill)
+                    .flex()
+                    .flex_col()
+                    .gap(px(S1 + 2.0))
+                    .cursor_pointer()
+                    .hover(|s| s.bg(t.fill_hover))
+                    .on_click(
+                        cx.listener(|this, _, window, cx| this.goto(Route::Downloads, window, cx)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .justify_between()
+                            .text_size(px(T_SMALL))
+                            .child(div().font_weight(FontWeight::MEDIUM).child(if dl > 1 {
+                                format!("Downloading {dl} games")
+                            } else {
+                                "Downloading".to_string()
+                            }))
+                            .child(
+                                div()
+                                    .text_color(t.text3)
+                                    .child(format!("{}%", (f * 100.0) as u32)),
+                            ),
+                    )
+                    .child(progress(f, t)),
+            );
+        }
+        bottom = bottom
+            .child(div().h(px(1.)).mx(px(S2)).my(px(S1)).bg(t.line))
+            .child(self.nav_item(
+                "nav-settings",
+                "gear",
+                "Settings",
+                None,
+                Route::Settings,
+                None,
+                t,
+                cx,
+            ));
         bottom = bottom.child(
             div()
                 .id("account")
@@ -2124,14 +2253,27 @@ impl AppView {
             );
 
         let mut colls = div().flex().flex_col().gap(px(1.));
-        for (i, c) in self.shelves.collections.iter().enumerate() {
+        const SHOWN: usize = 5;
+        let total_colls = self.shelves.collections.len();
+        let pinned = |i: usize| {
+            matches!(self.route, Route::Library(Filter::Collection(c)) if c == i)
+                || self.coll_edit == Some(CollEdit::Rename(i))
+        };
+        // Expand on its own when the open or renamed collection would otherwise be folded away.
+        let expand = self.side_coll_all || (SHOWN..total_colls).any(pinned);
+        let shown = if expand {
+            total_colls
+        } else {
+            SHOWN.min(total_colls)
+        };
+        for (i, c) in self.shelves.collections.iter().enumerate().take(shown) {
             if self.coll_edit == Some(CollEdit::Rename(i)) {
                 colls = colls.child(div().px(px(S1)).child(self.coll_field.clone()));
                 continue;
             }
             colls = colls.child(self.nav_item(
                 ("nav-coll", i),
-                "tag",
+                "folder",
                 &c.name,
                 Some(c.appids.len()),
                 Route::Library(Filter::Collection(i)),
@@ -2139,6 +2281,37 @@ impl AppView {
                 t,
                 cx,
             ));
+        }
+        if total_colls > SHOWN {
+            let all = expand;
+            colls = colls.child(
+                div()
+                    .id("coll-more")
+                    .h(px(24.))
+                    .px(px(S2 + 2.0))
+                    .rounded(px(R_SM + 2.0))
+                    .flex()
+                    .items_center()
+                    .gap(px(S1))
+                    .text_size(px(T_SMALL))
+                    .text_color(t.text3)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(t.fill).text_color(t.text2))
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.side_coll_all = !this.side_coll_all;
+                        cx.notify();
+                    }))
+                    .child(icon(
+                        if all { "chevron-down" } else { "chevron-right" },
+                        11.,
+                        t.text3,
+                    ))
+                    .child(if all {
+                        "Show fewer".to_string()
+                    } else {
+                        format!("Show all {total_colls}")
+                    }),
+            );
         }
         if matches!(self.coll_edit, Some(CollEdit::New(_))) {
             colls = colls.child(div().px(px(S1)).child(self.coll_field.clone()));
@@ -2195,6 +2368,16 @@ impl AppView {
                         t,
                         cx,
                     ))
+                    .child(self.nav_item(
+                        "nav-dl",
+                        "download",
+                        "Downloads",
+                        Some(dl),
+                        Route::Downloads,
+                        None,
+                        t,
+                        cx,
+                    ))
                     .child(section("Library"))
                     .child(self.nav_item(
                         "nav-all",
@@ -2226,6 +2409,18 @@ impl AppView {
                         t,
                         cx,
                     ))
+                    .children(self.games.iter().any(|g| g.family).then(|| {
+                        self.nav_item(
+                            "nav-family",
+                            "friends",
+                            "Family Shared",
+                            Some(self.games.iter().filter(|g| g.family).count()),
+                            Route::Library(Filter::Family),
+                            None,
+                            t,
+                            cx,
+                        )
+                    }))
                     .child(self.nav_item(
                         "nav-fav",
                         "star",
@@ -2248,34 +2443,7 @@ impl AppView {
                     ))
                     .child(coll_header)
                     .child(colls)
-                    .child(section("Manage"))
-                    .child(self.nav_item(
-                        "nav-dl",
-                        "download",
-                        "Downloads",
-                        Some(dl),
-                        Route::Downloads,
-                        None,
-                        t,
-                        cx,
-                    ))
-                    .child(self.nav_item(
-                        "nav-settings",
-                        "gear",
-                        "Settings",
-                        None,
-                        Route::Settings,
-                        None,
-                        t,
-                        cx,
-                    ))
-                    .children(self.download_fraction().map(|f| {
-                        div()
-                            .px(px(S2 + 2.0))
-                            .pb(px(2.))
-                            .child(progress(f, t))
-                            .into_any_element()
-                    })),
+                    .child(div().h(px(S3))),
             )
             .child(bottom)
             .into_any_element()

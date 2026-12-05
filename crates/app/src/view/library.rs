@@ -206,6 +206,11 @@ impl AppView {
                         "No favorites yet",
                         "Right-click a game and choose Add to Favorites.",
                     ),
+                    Filter::Family => (
+                        "friends",
+                        "No shared games",
+                        "Games your Steam Family shares with you appear here.",
+                    ),
                     Filter::Hidden => (
                         "hidden",
                         "No hidden games",
@@ -228,10 +233,22 @@ impl AppView {
             .as_ref()
             .map(|c| c.groups.clone())
             .unwrap_or_default();
+        // The list fades in once when what it shows changes (filter, sort, grouping, view),
+        // not on every search keystroke.
+        let fade_key = self.list_motion_key(f);
+        let reduce = self.prefs.reduce_motion;
+        let fade = move |body: AnyElement| {
+            appear(
+                gpui::ElementId::NamedInteger("lib-list".into(), fade_key),
+                div().flex_1().min_h(px(0.)).flex().flex_col().child(body),
+                0.0,
+                reduce,
+            )
+        };
         if !groups.is_empty() {
             let wide = avail >= LIST_WIDE_MIN;
             let body = self.grouped_body(idx, groups, cols, tile_w, wide, t, cx);
-            return page(header, body);
+            return page(header, fade(body));
         }
         let body = if mode == 1 {
             let n = idx.len();
@@ -266,7 +283,7 @@ impl AppView {
                 cx.processor(move |this: &mut Self, range: Range<usize>, _window, cx| {
                     range
                         .map(|r| {
-                            let mut row = div().flex().gap(px(GAP)).px(px(PAD)).pb(px(GAP));
+                            let mut row = tile_row();
                             for &i in idx.iter().skip(r * cols).take(cols) {
                                 row = row.child(this.tile(i as usize, tile_w, compact, &tcopy, cx));
                             }
@@ -280,7 +297,29 @@ impl AppView {
             .w_full()
             .into_any_element()
         };
-        page(header, body)
+        page(header, fade(body))
+    }
+
+    /// Identity of what the library list shows, minus the search text: a new value plays the
+    /// list fade (`widgets::appear`).
+    fn list_motion_key(&self, f: Filter) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        let filter: (u8, usize) = match f {
+            Filter::All => (0, 0),
+            Filter::Installed => (1, 0),
+            Filter::Recent => (2, 0),
+            Filter::Favorites => (3, 0),
+            Filter::Family => (4, 0),
+            Filter::Hidden => (5, 0),
+            Filter::Collection(c) => (6, c),
+        };
+        filter.hash(&mut h);
+        (self.sort as u8, self.group as u8, self.prefs.view_mode).hash(&mut h);
+        let n = &self.narrow;
+        (n.plat, n.installed, n.unplayed, n.favs, n.deck).hash(&mut h);
+        self.genre_sel.hash(&mut h);
+        h.finish()
     }
 
     /// Sections with headers: a variable-height list of header rows and game rows.
@@ -342,7 +381,7 @@ impl AppView {
                         this.list_row(idx[*a as usize] as usize, wide, &tcopy, cx)
                     }
                     Some(GRow::Games(a, b)) => {
-                        let mut row = div().flex().gap(px(GAP)).px(px(PAD)).pb(px(GAP));
+                        let mut row = tile_row();
                         for &i in &idx[*a as usize..*b as usize] {
                             row = row.child(this.tile(i as usize, tile_w, compact, &tcopy, cx));
                         }
@@ -572,6 +611,7 @@ impl AppView {
                     .cursor_pointer()
                     .when(selected, |d| d.bg(t.selected))
                     .hover(|s| s.bg(t.fill))
+                    .active(|s| s.bg(t.fill_hover))
                     .focusable()
                     .tab_stop(true)
                     .focus(move |s| s.border_color(ring))
@@ -823,9 +863,15 @@ impl AppView {
                     .border_2()
                     .border_color(t.accent)
             }));
+        let poster = lift(id as u64, poster);
         div()
             .id(("tile", id))
             .group(group)
+            .on_hover(cx.listener(move |_, hovered: &bool, _, cx| {
+                if hover_track(id as u64, *hovered) {
+                    cx.notify();
+                }
+            }))
             .w(px(w))
             .flex_none()
             .flex()
@@ -874,6 +920,17 @@ impl AppView {
             )
             .into_any_element()
     }
+}
+
+/// One row of grid tiles. The top padding is room for the hover lift (`MOTION.lift`), taken
+/// from the gap below so rows keep their spacing.
+fn tile_row() -> gpui::Div {
+    div()
+        .flex()
+        .gap(px(GAP))
+        .px(px(PAD))
+        .pt(px(MOTION.lift))
+        .pb(px(GAP - MOTION.lift))
 }
 
 /// Play time for list columns: short, no "Never played".

@@ -1,0 +1,9 @@
+[package]
+name = "probe-mac"
+version.workspace = true
+edition.workspace = true
+description = "Mac test 'game': does the Steam lookup itself, or drives a real libsteam_api.dylib."
+
+[dependencies]
+ipcd = { path = "../ipcd" }
+libc = "0.2.191"

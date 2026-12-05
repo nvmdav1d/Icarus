@@ -492,6 +492,13 @@ pub fn set_cover(dir: &Path, appid: u32, src: &Path) -> Result<PathBuf, Error> {
     Ok(made)
 }
 
+/// Forget the user's picked cover (full image and thumbnail). Blocking.
+pub fn reset_cover(dir: &Path, appid: u32) {
+    let full = dir.join(custom_name(appid));
+    let _ = std::fs::remove_file(thumb_of(&full));
+    let _ = std::fs::remove_file(full);
+}
+
 // ---- games added from disk -------------------------------------------------------------------
 
 const SGDB_API: &str = "https://www.steamgriddb.com/api/v2";

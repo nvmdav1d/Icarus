@@ -18,7 +18,7 @@ use std::time::Duration;
 use steam::collections::{
     self as sc, Collections, Entry, SteamCollection, FAVORITE_KEY, HIDDEN_KEY,
 };
-use steam::steam_vent::{Connection, ConnectionTrait};
+use steam::steam_vent::Connection;
 
 const STATE_FILE: &str = "collections-sync.json";
 /// Consecutive failures before the user hears about it.

@@ -2,6 +2,7 @@
 pub mod detect;
 pub mod launch;
 pub mod layout;
+pub mod macsteam;
 pub mod native;
 mod runners;
 pub mod settings;
@@ -147,7 +148,13 @@ pub trait Runner: Send + Sync {
                 .create(true)
                 .append(true)
                 .open(&req.log)?;
-            writeln!(log, "--- launch {} {:?} ---", req.exe.display(), req.args)?;
+            writeln!(
+                log,
+                "--- launch {} {:?} env keys {:?} ---",
+                req.exe.display(),
+                req.args,
+                req.env.keys().collect::<Vec<_>>()
+            )?;
             // Own process group, so Stop can end Wine and every child it started.
             Ok(
                 std::os::unix::process::CommandExt::process_group(&mut cmd, 0)
@@ -169,6 +176,7 @@ pub trait Runner: Send + Sync {
         Ok(Game {
             child,
             helper,
+            bridge_error: None,
             cleaned: false,
             log: req.log.clone(),
             wine: Some((self.wineserver(), req.prefix.clone())),
@@ -191,6 +199,8 @@ pub struct Game {
     child: Child,
     /// The Steam helper, if this game has Steamworks. It outlives the game, so we end it.
     helper: Option<Child>,
+    /// Native Mac games: why the Steamworks bridge could not start, if it could not.
+    bridge_error: Option<String>,
     cleaned: bool,
     pub log: PathBuf,
     /// `wineserver` and prefix for Wine games; None for native macOS games.
@@ -202,14 +212,21 @@ impl Game {
         self.child.id()
     }
 
+    /// Native Mac games: why Steamworks is not available to this game, if that is so.
+    pub fn bridge_error(&self) -> Option<&str> {
+        self.bridge_error.as_deref()
+    }
+
     pub fn is_running(&mut self) -> bool {
         let child_running = matches!(self.child.try_wait(), Ok(None));
         // A launcher may start the real game and exit. The Steam helper keeps running until every
         // program in the prefix is gone, so the game counts as running while the helper is.
-        let helper_running = self
-            .helper
-            .as_mut()
-            .is_some_and(|h| matches!(h.try_wait(), Ok(None)));
+        // (Native games: the helper is steamac-ipcd, which lives as long as we do; it does not count.)
+        let helper_running = self.wine.is_some()
+            && self
+                .helper
+                .as_mut()
+                .is_some_and(|h| matches!(h.try_wait(), Ok(None)));
         let running = child_running || helper_running;
         if !running {
             self.cleanup();
@@ -224,8 +241,11 @@ impl Game {
         }
         self.cleaned = true;
         if let Some(mut h) = self.helper.take() {
-            if let Some((ws, prefix)) = &self.wine {
-                kill_prefix(ws, prefix);
+            match &self.wine {
+                Some((ws, prefix)) => kill_prefix(ws, prefix),
+                None => {
+                    let _ = h.kill();
+                }
             }
             let _ = h.wait();
         }

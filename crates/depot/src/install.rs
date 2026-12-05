@@ -385,7 +385,8 @@ pub async fn install<S: ChunkSource>(job: Job<S>) -> Result<(), Error> {
     }
     save_state(&dir, depot, &state)?;
 
-    let sem = Arc::new(Semaphore::new(job.concurrency.clamp(1, 16)));
+    // Each in-flight chunk holds ~2 MB (raw + decoded), so 64 caps this at ~130 MB.
+    let sem = Arc::new(Semaphore::new(job.concurrency.clamp(1, 64)));
     let ctx = Arc::new(Ctx {
         job,
         old_chunks,

@@ -7,16 +7,18 @@ mod awake;
 pub mod cloud;
 mod collections;
 mod core;
+mod images;
 mod link;
-mod social;
 mod meta;
 mod playtime;
 mod queue;
+mod social;
 pub mod store;
+mod themes;
 pub mod web;
 mod wine;
 
-pub use runner::settings::{Build, GameSettings};
+pub use runner::settings::{Build, GameSettings, Hud};
 pub use runner::Graphics;
 pub use steam::content::{OS_LINUX, OS_MAC, OS_WINDOWS};
 pub use web::NewsItem;
@@ -62,6 +64,8 @@ pub struct Prefs {
     pub theme: String,
     /// Skip transitions (also honoured when macOS Reduce Motion is on).
     pub reduce_motion: bool,
+    /// Show Apple's Metal HUD over games unless a game says otherwise.
+    pub metal_hud: bool,
     /// Last window frame (x, y, w, h) to restore.
     pub window: Option<[f32; 4]>,
     /// Shown to friends: 1 online, 3 away, 0 invisible.
@@ -94,6 +98,7 @@ impl Default for Prefs {
             view_mode: 0,
             theme: "system".into(),
             reduce_motion: false,
+            metal_hud: false,
             window: None,
             persona_state: 1,
         }
@@ -207,6 +212,23 @@ pub struct CoverChoice {
     pub label: String,
 }
 
+/// A theme the user made or imported. Colours are 0xRRGGBB. The theme's id for `Prefs::theme`
+/// is `custom:<id>`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomTheme {
+    /// Letters, digits and dashes only; also the file name (`<support>/themes/<id>.json`).
+    pub id: String,
+    pub name: String,
+    /// Dark base palette (system dark colours) or light.
+    pub dark: bool,
+    pub bg: u32,
+    pub sidebar: u32,
+    pub card: u32,
+    pub poster: u32,
+    pub accent: u32,
+    pub text: u32,
+}
+
 /// Which API key a command sets.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum KeyKind {
@@ -222,6 +244,9 @@ pub struct Game {
     pub playtime_min: u32,
     /// Unix seconds, 0 = never.
     pub last_played: u32,
+    /// Shared with you through Steam Family Sharing; you do not own it.
+    #[serde(default)]
+    pub family: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -371,11 +396,18 @@ pub enum Event {
     },
     /// Remote images the engine fetched to disk: (url, local path). The UI never loads URLs itself.
     Images(Vec<(String, PathBuf)>),
+    /// SteamGridDB banners for a game (empty list = none found or no key).
+    BannerChoices {
+        appid: u32,
+        items: Vec<CoverChoice>,
+    },
     /// SteamGridDB covers for a game (empty list = none found or no key).
     CoverChoices {
         appid: u32,
         items: Vec<CoverChoice>,
     },
+    /// Every custom theme on disk (sent at start and after any change).
+    Themes(Vec<CustomTheme>),
     /// The signed-in account's profile picture is on disk.
     Avatar(PathBuf),
     /// Profile from the Steam Web API (needs the Web API key). None = no key.
@@ -416,6 +448,17 @@ pub enum Command {
     /// macOS .app. Removing it later (Uninstall) never deletes its files.
     AddLocalGame(PathBuf),
     RenameLocal(u32, String),
+    GetThemes,
+    /// Create or replace a custom theme (validated and saved by the engine).
+    SaveTheme(CustomTheme),
+    DeleteTheme(String),
+    /// Read a theme file chosen by the user and add it.
+    ImportTheme(PathBuf),
+    /// Write theme `id` to this path as JSON.
+    ExportTheme(String, PathBuf),
+    /// Sync this game's saves with Steam Cloud right now, both ways. The newer copy of a file
+    /// wins; nothing is deleted. Answers with Event::Cloud and a notice.
+    SyncCloud(u32),
     /// Download these https image URLs to the cache; answered with Event::Images.
     FetchImages(Vec<String>),
     /// List SteamGridDB covers for a game (needs the SteamGridDB key); answers CoverChoices.
@@ -424,6 +467,12 @@ pub enum Command {
     UseCover(u32, String),
     /// Go back to the normal cover.
     ResetCover(u32),
+    /// List SteamGridDB wide banners (the image across the top of the game page).
+    BannerChoices(u32),
+    /// Use this SteamGridDB full-size URL as the game page banner.
+    UseBanner(u32, String),
+    /// Go back to the normal banner.
+    ResetBanner(u32),
     /// Use this image file as the game's cover.
     SetCover(u32, PathBuf),
     Friends,
@@ -464,7 +513,11 @@ pub fn start() -> (Engine, async_channel::Receiver<Event>) {
             // Downloads are I/O bound; two workers keep up without a thread per core.
             let rt = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
-                .max_blocking_threads(8)
+                // Chunks are decrypted and unpacked here (slow LZMA ones are CPU-bound): one thread per
+                // core, and a few more for the disk writes that wait on I/O.
+                .max_blocking_threads(
+                    std::thread::available_parallelism().map_or(8, |n| n.get() + 4),
+                )
                 .thread_name("engine-io")
                 .enable_all()
                 .build()

@@ -18,6 +18,8 @@ pub struct NativeRequest {
     /// Relative to `dir`. Empty = the folder holding `exe`.
     pub workdir: String,
     pub env: BTreeMap<String, String>,
+    /// Set to give the game Steamworks (our steamclient.dylib) when it ships libsteam_api.
+    pub steam: Option<crate::SteamSession>,
 }
 
 /// Start a native macOS game. Output goes to the same per-launch log as Wine games.
@@ -41,25 +43,45 @@ pub fn launch(req: &NativeRequest) -> Result<Game, Error> {
         .create(true)
         .append(true)
         .open(&log)?;
-    writeln!(out, "--- launch (native) {} {:?} ---", bin.display(), args)?;
+    writeln!(
+        out,
+        "--- launch (native) {} {:?} env keys {:?} ---",
+        bin.display(),
+        args,
+        req.env.keys().collect::<Vec<_>>()
+    )?;
 
     let mut cmd = Command::new(&bin);
     cmd.args(&args)
         .current_dir(&cwd)
         .env("SteamAppId", req.appid.to_string())
         .env("SteamGameId", req.appid.to_string());
+    // Steamworks: answer the game's "where is Steam?" with our steamclient.dylib. If that fails,
+    // say why in the log and start the game anyway (it may still run, or use Valve's Steam).
+    let mut bridge_error = None;
+    if let Some(s) = req.steam.as_ref().filter(|_| needs_steam(&req.dir)) {
+        if let Err(e) = crate::macsteam::start(&crate::macsteam::bridge_dir()) {
+            writeln!(out, "steamac: no Steamworks bridge: {e}")?;
+            bridge_error = Some(e.to_string());
+        }
+        for (k, v) in crate::steamworks::game_env(s) {
+            cmd.env(k, v);
+        }
+    }
     for (k, v) in &req.env {
         cmd.env(k, v);
     }
     // Own process group, so Stop can signal the game and anything it started.
-    let child = std::os::unix::process::CommandExt::process_group(&mut cmd, 0)
+    let spawned = std::os::unix::process::CommandExt::process_group(&mut cmd, 0)
         .stdin(Stdio::null())
         .stdout(Stdio::from(out.try_clone()?))
         .stderr(Stdio::from(out))
-        .spawn()?;
+        .spawn();
+    let child = spawned?;
     Ok(Game {
         child,
         helper: None,
+        bridge_error,
         cleaned: false,
         log,
         wine: None,

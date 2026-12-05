@@ -790,6 +790,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bridge-mac"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "bstr"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3163,6 +3170,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ipcd"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4478,6 +4492,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "probe-mac"
+version = "0.1.0"
+dependencies = [
+ "ipcd",
+ "libc",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5084,6 +5106,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "iced-x86",
+ "ipcd",
  "libc",
  "object 0.41.0",
  "serde",

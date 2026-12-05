@@ -242,6 +242,14 @@ impl AppView {
             .pb(px(S1));
         // Vertical wheel over a shelf scrolls the page, not the shelf.
         row.style().restrict_scroll_to_axis = Some(true);
+        // A sideways swipe always carries a little vertical motion; once the shelf has used the
+        // sideways part, keep the page from taking the rest (handlers run newest-first).
+        let mut row = row.on_scroll_wheel(|ev, window, cx| {
+            let d = ev.delta.pixel_delta(window.line_height());
+            if d.x.abs() > d.y.abs() {
+                cx.stop_propagation();
+            }
+        });
         for (id, caption) in &shelf.items {
             if let Some(&gi) = self.by_id.get(id) {
                 row = row.child(self.tile_with(gi, HOME_TILE, false, caption.clone(), t, cx));

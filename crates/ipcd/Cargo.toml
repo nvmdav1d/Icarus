@@ -1,0 +1,12 @@
+[package]
+name = "ipcd"
+version.workspace = true
+edition.workspace = true
+description = "Answers the Mach service a Mac game's libsteam_api looks up to find Steam."
+
+[[bin]]
+name = "steamac-ipcd"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2.191"

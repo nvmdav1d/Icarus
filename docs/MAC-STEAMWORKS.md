@@ -1,6 +1,8 @@
 # Steamworks for native Mac builds (design)
 
-Status: research and design only (2026-12-05). No code written yet.
+Status: Phase 0 spike passed (go) and Phase 1 (SteamAPI_Init + identity) built and verified on
+2026-12-06 against Valve's real libsteam_api.dylib; see "Spike results" at the end. Design text
+below is the original plan; where the results differ, the results win.
 Goal: Mac builds that ship `libsteam_api.dylib` pass `SteamAPI_Init` and get the signed-in user,
 stats, achievements and cloud files from our engine, the same way Windows games do through
 `crates/bridge`. Same rules as the Windows bridge: no emulator, no DRM bypass, no Steamworks SDK
@@ -368,29 +370,29 @@ docs/PLAN.md                 add a "Mac Steamworks" section with these tasks.
 ### 4.2 Phases
 
 **Phase 0 - spike: can we be "Steam" to a Mac game? (1-2 days, go/no-go gate)**
-- [ ] `rustup target add x86_64-apple-darwin`.
-- [ ] `crates/ipcd`: check in the service, log every message (bits, id, size, body words), answer
+- [x] `rustup target add x86_64-apple-darwin`.
+- [x] `crates/ipcd`: check in the service, log every message (bits, id, size, body words), answer
       code 100001 with a version and code 0xe with `{pid of steamac, ".../bridge/mac/x"}`.
       Reply to the message's remote (reply) port with the same `msgh_id`, sizes 0x28 / 0x228,
       fields at +0x1c / +0x20 (section 1.2).
-- [ ] Throwaway `steamclient.dylib` exporting `CreateInterface` (returns null, logs the name).
-- [ ] `crates/probe-mac` minimal: dlopen the Steam Helper libsteam_api, call `SteamAPI_InitFlat`,
+- [x] Throwaway `steamclient.dylib` exporting `CreateInterface` (returns null, logs the name).
+- [x] `crates/probe-mac` minimal: dlopen the Steam Helper libsteam_api, call `SteamAPI_InitFlat`,
       print its error string.
-- [ ] Load the job with `launchctl bootstrap gui/$UID`; success = stderr shows
+- [x] Load the job with `launchctl bootstrap gui/$UID`; success = stderr shows
       `[S_API] SteamAPI_Init(): Loaded '.../steamclient.dylib' OK.` and our dylib logs
       `CreateInterface SteamClient017` / `SteamClient023`. Repeat with `user/$UID`. Boot out after.
 - Exit: if the name cannot be registered or is not visible to the probe, stop and write down why
   (no-go). Otherwise go.
 
 **Phase 1 - SteamAPI_Init passes with the real user (3-5 days)**
-- [ ] `bridge-mac`: trampolines (arm64 first, then x86_64), Frame/Args, object table, dispatch.
+- [x] `bridge-mac`: trampolines (arm64 first, then x86_64), Frame/Args, object table, dispatch.
 - [ ] Copy (temporarily) the Windows `iface.rs` / `callbacks.rs` / `state.rs` logic; adapt Args.
 - [ ] `runner::layout`: Mach-O arm64 + x86_64 extraction; unit tests on synthetic byte patterns
       (no Valve binaries in the repo) plus an ignored test reading the installed Steam Helper
       dylib when present.
-- [ ] `runner::macsteam` + `native.rs` + engine: write layout, load ipcd job, pass session env,
+- [x] `runner::macsteam` + `native.rs` + engine: write layout, load ipcd job, pass session env,
       boot out on exit; detect running Valve Steam.
-- [ ] Probe checks: Init OK, GetSteamID == signed-in id, GetPersonaName, GetAppID == 480,
+- [x] Probe checks: Init OK, GetSteamID == signed-in id, GetPersonaName, GetAppID == 480,
       callbacks pumped (`SteamAPI_RunCallbacks` returns without crash).
 
 **Phase 2 - stats, achievements, cloud (2-4 days)**
@@ -479,3 +481,97 @@ llvm-objdump -d --no-show-raw-insn on `lipo -thin arm64` copy; python scan of fl
 launchctl print gui/501/com.valvesoftware.steam.ipctool (and user/501): not loaded
 cat ~/Library/Application Support/Steam/{registry.vdf, com.valvesoftware.steam.ipctool.plist}
 ```
+
+## Spike results (2026-12-06)
+
+All on this Mac (macOS 27.2, arm64, SIP on), Valve's Steam for Mac installed but **not running**
+(checked with `pgrep` before every run). The test "game" is `crates/probe-mac`, which dlopens Valve's
+own `libsteam_api.dylib` from `.../Steam Helper.app/Contents/MacOS/` (read only, used in place) and
+calls `SteamAPI_IsSteamRunning`, `SteamAPI_InitFlat`, the flat `GetSteamID` / `GetPersonaName` /
+`GetAppID`, `SteamAPI_RunCallbacks` and `SteamAPI_Shutdown`.
+
+### Phase 0: go
+
+| Test | Result |
+|---|---|
+| Lookup before anything is loaded | `bootstrap_look_up` = 0x44e (`BOOTSTRAP_UNKNOWN_SERVICE`). **VERIFIED** |
+| (a) launchd job (`MachServices` = the Valve name, own Label) via `launchctl bootstrap gui/501` | Works. Lookup succeeds, ipcd answers, Valve's libsteam_api loads our dylib. `launchctl bootout` removes it. **VERIFIED** |
+| (a) same plist via `launchctl bootstrap user/501` | Refused: `Bootstrap failed: 5: Input/output error`. Not needed. **VERIFIED** |
+| (b1) plain child process calling `bootstrap_check_in` (no launchd job) | **Works**, and the name disappears when the process exits (lookup gives 0x44e again). **VERIFIED** |
+| (b2) plain child process calling deprecated `bootstrap_register` | Also works. **VERIFIED** (not used) |
+| Version message | Client sends `msgh_bits 0x1111` as received (sent as 0x1413), size 0x20, code 0x186a1, `msgh_id` = argument = a per-connection value (its pid on first connect, later 0x68). Reply 0x20 bytes, version 0x1000 at +0x1c, same `msgh_id`: accepted. **VERIFIED** |
+| GetSteamPath | Code 0xe; reply 0x220 bytes, pid at +0x1c, path at +0x20: accepted; it loads `<dir of path>/steamclient.dylib`. **VERIFIED** |
+| Reply sizes | The client's 0x28 / 0x228 receive buffers include the kernel's 8-byte trailer, so the messages themselves are 0x20 / 0x220 (sending 0x28/0x228 would be MACH_RCV_TOO_LARGE). **VERIFIED** (disassembly + working replies) |
+| Code 100000 | One-way "stop" the client sends to a server whose version is too old, followed by launchd `StopJob`. We never see it with version 0x1000. **VERIFIED** (disassembly) |
+| Ad-hoc signed `steamclient.dylib` (linker-signed Rust cdylib, and `codesign -s -` after `lipo`) | Loaded: `[S_API] SteamAPI_Init(): Loaded '.../steamclient.dylib' OK.`, then `CreateInterface SteamClient017` and `SteamClient023`. **VERIFIED** |
+| Probe signed with hardened runtime, no entitlement | dlopen of Valve's libsteam_api itself fails: `mapping process and mapped file (non-platform) have different Team IDs`. Such a game could not use Valve's Steam either. **VERIFIED** |
+| Hardened runtime + `com.apple.security.cs.disable-library-validation` | Loads Valve's libsteam_api and our ad-hoc dylib. **VERIFIED** |
+
+Gotcha found: a launchd-started ipcd whose binary sat under `~/Desktop` hung in dyld `open()` of
+its own executable (privacy/TCC protection of Desktop; seen with `sample`). Binaries must live
+outside Desktop/Documents/Downloads: `tools/build-bridge-mac.sh` installs to
+`~/Library/Application Support/steamac/bridge/mac/`.
+
+Decision: **no launchd job**. `runner::macsteam::start` spawns `steamac-ipcd <steamac pid>
+<bridge dir>/steamclient.dylib` as a normal child before the game starts and kills it when the
+game ends. Nothing is installed in launchd, nothing can be left behind after a crash (ipcd also
+exits within 5 s once the steamac pid is gone), and Valve's job and files are never touched.
+Before starting, it asks the service itself (`ipcd::query`, the same two messages a game sends);
+if anyone answers (Valve's Steam, or our ipcd for another running game) it does not start its own.
+
+### Phase 1: SteamAPI_Init passes with our dylib (arm64 and x86_64)
+
+`tools/test-steamworks-mac.sh` runs `probe-mac` through `runner::native::launch` (the engine's code
+path, via `crates/runner/examples/macsteam.rs`) for both arches; result `ALL PASS` x2 (x86_64 under
+Rosetta), and the service is gone afterwards. **VERIFIED**. Init trace (arm64):
+`CreateInterface SteamClient023` -> `CreateSteamPipe` (slot 0) -> `ConnectToGlobalUser` (2) ->
+`GetISteamGenericInterface` (12) for `SteamUtils011`, `SteamUser024` -> `GetAppID` (8) ->
+ISteamClient slot 30 (no flat wrapper, returns 0) -> `GetSteamID` (2). Then RunCallbacks touches
+`SteamController008` / `SteamInput007` (Init, RunFrame-like slots return 0).
+
+What differs from the design above:
+- Slots are read **inside the game process** from the already-loaded libsteam_api (found via the
+  dyld image list, `dlopen(RTLD_NOLOAD)`, `dlsym` of each flat wrapper we implement, decode the
+  vtable load). No layout file, no runner::layout change; always the right arch and SDK.
+  x86_64 wrappers are `push rbp; mov rbp,rsp; mov rax,[rdi]; pop rbp; jmp [rax+off]` (the `pop rbp`
+  was not in the earlier notes).
+- All interfaces share one vtable of 256 precompiled trampolines (`global_asm!`, 8-byte entries
+  on arm64, 16 on x86_64); `this` (one of 64 static object slots) tells the interface.
+- `CreateInterface("SteamClient017")` (libsteam_api's crash-reporter lookup) returns null: our slot
+  map is for its current client version. Init does not need it. **VERIFIED**
+- `Steam_BGetCallback`'s third argument points at a **4-byte** local in libsteam_api (arm64
+  disassembly at 0x1d64); the Windows bridge writes 8 bytes there. The Mac bridge writes 4.
+
+Not done / not verified:
+- Identity comes from the environment (STEAMAC_STEAMID/PERSONA/APPID/LANG, set by the engine from
+  the signed-in session, as on Windows). The test used test values, not a live login. Stats,
+  achievements, cloud through the localhost link (Phase 2) are not ported yet.
+- The engine (`play_native`) now passes the session and the bridge is started for games that ship
+  libsteam_api, but **no real Mac game has been launched** (none with libsteam_api is installed).
+- Only one libsteam_api sample (SDK ~1.6x). Older SDKs may use other wrappers or init paths.
+- Struct-returning methods (hidden pointer) are not handled; stack arguments beyond the registers
+  are read as 8-byte slots (fine for every handled method; Apple arm64 packs them).
+- Two Mac games at once: the second reuses the first game's ipcd and loses it when the first ends.
+- Valve's Steam starting while our ipcd holds the name: not tested.
+
+### Phase 2 (partial, 2026-12-06)
+
+Done in `crates/bridge-mac` (unit-tested, built universal, Phase 1 e2e still `ALL PASS` x2):
+- `net.rs`: link client (std `TcpStream`), same wire format as `engine/src/link.rs`, which is unchanged.
+- `stats.rs`: stats/achievements ported from the Windows bridge. Loading starts at
+  `ConnectToGlobalUser` on a background thread (newer SDKs have no RequestCurrentStats); getters
+  wait up to 10 s for the first load. StoreStats runs on a thread, one at a time, and posts
+  UserStatsStored_t and UserAchievementStored_t. Callback structs use Mac packing (pack 4):
+  UserStatsReceived_t 20 bytes, UserStatsStored_t 12, UserAchievementStored_t 148.
+- `callbacks.rs`: call results. A handle is returned now, then SteamAPICallCompleted_t (703) is
+  posted and `Steam_GetAPICallResult` / `ISteamUtils::GetAPICallResult` hand out the payload.
+- ISteamUserStats: RequestCurrentStats, RequestUserStats (own user; others fail), Get/SetStat
+  (Int32/Float, old `GetStat`/`GetStat0` names too; floats read from d0/xmm0), Get/Set/ClearAchievement,
+  GetAchievementAndUnlockTime, StoreStats, GetNumAchievements, GetAchievementName,
+  GetAchievementDisplayAttribute, IndicateAchievementProgress, ResetAllStats.
+
+**Not verified end to end**: no run against the real signed-in account yet (probe-mac has no stats
+checks). Not done: ISteamRemoteStorage on `<support>/cloud-files/<appid>`, ISteamApps
+GetAppInstallDir / BIsDlcInstalled, ISteamUtils IsOverlayEnabled, probe-mac stats and cloud checks,
+and an engine-driven Mac test (idea: a debug-only `STEAMAC_DEV_MAC_EXE` hook in `core.rs play()` that
+calls `play_native`, with cloud sync off).
