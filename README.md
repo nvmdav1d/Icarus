@@ -2,30 +2,33 @@
 
 A standalone Steam client for macOS, written in Rust with [GPUI](https://www.gpui.rs). It logs into Steam, shows your library, downloads and updates your games, and launches them: Windows builds through a Wine runner you already have, and native Mac builds directly.
 
-***Icarus*** is being devoloped to be a full replacment of steams heavy launcher which uses more than 1gb of idle ram and takes 5+ seconds to open. Valves steam launcher uses the CEF (Chromium Embeded Framework) which packs a whole chromium bundle making steam take up gigabytes of storage. Icaruses binary takes up less than 80mb and uses around 300 ish mb of ram. *(Peformance will be refinded further in)*. I am hoping this project could replace lots of peoples steam client espically with lower specs or mac users.
+***Icarus*** is being developed to be a full replacement for Steam's heavy launcher, which uses more than 1 GB of idle RAM and takes 5+ seconds to open. Valve's launcher is built on CEF (the Chromium Embedded Framework), which packs a whole Chromium bundle and makes Steam take up gigabytes of storage. Icarus is a native Rust app: the release binary is about 14 MB and it uses roughly 150 MB of RAM when idle with a full library (measured on Apple Silicon; these numbers will keep improving). I hope this project can replace Steam for lots of people, especially on lower-spec machines and Macs.
 
-There is no Windows Steam client involved. For Windows games that need Steamworks, steamac ships its own Steamworks bridge (a small Rust `steamclient.dll` plus a stand-in `steam.exe`) that runs inside the game's Wine prefix. There is no DRM bypass and no Steam API emulator: you sign in with your own account and only your own licenses are used.
+There is no Windows Steam client involved. For Windows games that need Steamworks, Icarus ships its own Steamworks bridge (a small Rust `steamclient.dll` plus a stand-in `steam.exe`) that runs inside the game's Wine prefix. Native Mac games get a matching bridge (a Rust `steamclient.dylib` and a small helper process) so they do not need Valve's Steam for Mac running. There is no DRM bypass and no Steam API emulator: you sign in with your own account and only your own licenses are used.
 
 Status: early, under active development. See `docs/PLAN.md` for the roadmap.
 
 ## Features
 
-- Library grid with cover art, search, sorting, filters (installed, unplayed), favorites, hidden games, local collections, and grid / list / compact views
+- Home page with shelves (continue playing, favorites, unplayed, friends playing) and a library grid with cover art, search, sorting, filters (installed, unplayed, platform), favorites, hidden games, collections, and grid / list / compact views
+- Steam Family Sharing: games shared with you appear in the library under **Family Shared**
+- Command palette (Cmd-K): jump to any game, page or action
 - Downloads: install, update (changed chunks only), verify, uninstall; queue with progress, pause and cancel; resumes after quit
-- Steam Cloud save sync before launch and after exit (never deletes remote files)
-- Achievements through the Steamworks bridge
+- Steam Cloud save sync before launch and after exit, plus a **Sync Cloud Saves** button on each game's page (never deletes remote files; works for Windows and native Mac builds)
+- Stats and achievements through the Steamworks bridge (Windows games; Mac games are in progress)
 - Friends and profile
-- Themes (follows the macOS appearance, plus a set of fixed light and dark themes)
+- Themes: follows the macOS appearance, plus built-in light and dark themes and a theme editor (create, import and export your own, with live preview)
+- Metal HUD toggle (FPS and GPU use over a game), globally or per game
 - Add your own `.exe` or `.app` from disk
 - Wine tools per game prefix: winetricks runtimes, winecfg, run an extra program, kill all processes, move the prefix to the Trash
 - Per-game settings (runner, graphics backend, environment variables, arguments, Windows or native Mac build)
-- Optional SteamGridDB artwork and Steam Web API data (news, avatars)
+- Optional SteamGridDB artwork: pick a game's cover and its page banner. Optional Steam Web API data (profile, avatar). Steam news shows official posts only
 
 ## Requirements
 
 - macOS on Apple Silicon (the plan targets macOS 14+)
 - Rust stable
-- A Wine runner for Windows games: CrossOver or a Wine build of your own. steamac detects what is installed and never bundles Wine.
+- A Wine runner for Windows games: CrossOver or a Wine build of your own. Icarus detects what is installed and never bundles Wine.
 
 ## Build and run
 
@@ -59,6 +62,15 @@ End-to-end check (32- and 64-bit; needs a saved login; unlocks one Spacewar achi
 tools/test-steamworks.sh
 ```
 
+### Mac bridge
+
+Native Mac games that call `SteamAPI_Init` find our `steamclient.dylib` through a helper process. Build and check it with:
+
+```sh
+tools/build-bridge-mac.sh
+tools/test-steamworks-mac.sh   # needs Valve's Steam for Mac installed (not running) for its libsteam_api.dylib
+```
+
 ## Crates
 
 | Crate | Role |
@@ -71,10 +83,13 @@ tools/test-steamworks.sh
 | `crates/bridge` | Windows DLL (Rust, `no_std`): our `steamclient.dll`. Built with `tools/build-bridge.sh`. |
 | `crates/helper` | Windows exe (Rust, `no_std`): stands in for `steam.exe` and publishes the registry keys games look for. |
 | `crates/probe` | Windows exe: a test "game" that drives the bridge, used by `tools/test-steamworks.sh`. |
+| `crates/bridge-mac` | Rust `cdylib` (`steamclient.dylib`) for native Mac games, built with `tools/build-bridge-mac.sh`. |
+| `crates/ipcd` | Small helper process that answers the Mach service a Mac game uses to find Steam. |
+| `crates/probe-mac` | Test "game" for the Mac bridge, used by `tools/test-steamworks-mac.sh`. |
 
 ## Where data lives
 
-- `~/Library/Application Support/steamac`: settings, prefixes, the built bridge, per-launch game logs
+- `~/Library/Application Support/steamac`: settings, custom themes, prefixes, the built bridges, per-launch game logs
 - `~/Library/Caches/steamac`: cached library data and artwork
 - macOS Keychain: the Steam refresh token and any optional API keys (SteamGridDB, Steam Web API)
 
@@ -83,7 +98,7 @@ tools/test-steamworks.sh
 - Your Steam password is never stored or logged. It is used for the login exchange only.
 - The refresh token is kept in the Keychain (unless you set the development knob above).
 - Optional API keys are kept in the Keychain.
-- steamac talks to Steam's servers and CDN, plus SteamGridDB and the Steam Web API only if you add keys.
+- Icarus talks to Steam's servers and CDN. It talks to SteamGridDB and the Steam Web API only if you add keys.
 
 ## Keyboard shortcuts
 
@@ -91,7 +106,8 @@ App-wide (menu bar):
 
 | Shortcut | Action |
 | --- | --- |
-| Cmd-1 / Cmd-2 | Library / Downloads |
+| Cmd-0 / Cmd-1 / Cmd-2 / Cmd-3 | Home / Library / Downloads / Friends |
+| Cmd-K | Command palette |
 | Cmd-, | Settings |
 | Cmd-F | Focus search |
 | Cmd-R | Refresh library |
@@ -116,10 +132,9 @@ On a game's page: Esc goes back, Return or Space plays or installs.
 
 ## Limitations
 
-- Native Mac games that need Steamworks may not start: the bridge covers Windows games under Wine.
+- Native Mac Steamworks support is new: starting up, your identity, stats and achievements are built, but stats and achievements have not yet been tested against a live account, and the Steam Cloud file API and some app queries are not done. Some games may not start.
 - No Steam overlay.
 - No voice or chat.
 - Windows games with kernel-level anti-cheat will not run under Wine.
 - Compatibility of any Windows game depends on the Wine runner you pick.
-- Early software: expect rough edges.
--- Steam family games dont show up yet 
+- Early software: expect rough edges. 
