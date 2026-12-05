@@ -1,0 +1,26 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+steam = { path = "../steam" }
+depot = { path = "../depot" }
+runner = { path = "../runner" }
+thiserror.workspace = true
+tracing.workspace = true
+tokio = { version = "1.54.1", features = ["full"] }
+reqwest = { version = "0.13.5", features = ["query"] }
+async-channel = "2.5.0"
+serde_json = "1.0.154"
+toml = "1.2.3"
+steam-vent-proto = "0.5.2"
+serde = { version = "1.0.229", features = ["derive"] }
+sha1 = "0.11.0"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+
+[dev-dependencies]
+anyhow.workspace = true
+reqwest = "0.13.5"
+steam-vent-proto = "0.5.2"
+tempfile = "3.27.0"

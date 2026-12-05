@@ -1,0 +1,17 @@
+[package]
+name = "runner"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+iced-x86 = "1.22.0"
+libc = "0.2.191"
+object = { version = "0.41.0", default-features = false, features = ["read", "pe"] }
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror.workspace = true
+toml = "1.2.3"
+tracing.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true
+tempfile = "3.27.0"

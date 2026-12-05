@@ -1,0 +1,450 @@
+//! Everything between the UI and the outside world: Steam, downloads, Wine, files.
+//!
+//! The UI sends [`Command`]s and receives [`Event`]s over channels. It never blocks, never
+//! touches the network or disk.
+mod art;
+mod awake;
+pub mod cloud;
+mod collections;
+mod core;
+mod link;
+mod social;
+mod meta;
+mod playtime;
+mod queue;
+pub mod store;
+pub mod web;
+mod wine;
+
+pub use runner::settings::{Build, GameSettings};
+pub use runner::Graphics;
+pub use steam::content::{OS_LINUX, OS_MAC, OS_WINDOWS};
+pub use web::NewsItem;
+
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{0}")]
+    Steam(#[from] steam::content::Error),
+    #[error("sign-in: {0}")]
+    Connection(#[from] steam::steam_vent::ConnectionError),
+    #[error("network: {0}")]
+    Net(#[from] steam::steam_vent::NetworkError),
+    #[error("{0}")]
+    Depot(#[from] depot::Error),
+    #[error("{0}")]
+    Runner(#[from] runner::Error),
+    #[error("keychain: {0}")]
+    Token(#[from] steam::TokenError),
+    #[error("{0}")]
+    Io(#[from] std::io::Error),
+    #[error("{0}")]
+    Other(String),
+}
+
+/// App-wide switches, kept in prefs.json.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Prefs {
+    /// Use SteamGridDB art even when Steam has its own.
+    pub prefer_steamgriddb: bool,
+    pub show_news: bool,
+    /// macOS notification when a game unlocks an achievement.
+    pub notifications: bool,
+    pub cloud_sync: bool,
+    /// Smallest grid tile width in px (the grid fits as many columns as it can).
+    pub tile_size: u32,
+    /// 0 grid, 1 list, 2 compact.
+    pub view_mode: u8,
+    /// Colour theme id (see the app's theme list); "system" follows macOS.
+    pub theme: String,
+    /// Skip transitions (also honoured when macOS Reduce Motion is on).
+    pub reduce_motion: bool,
+    /// Last window frame (x, y, w, h) to restore.
+    pub window: Option<[f32; 4]>,
+    /// Shown to friends: 1 online, 3 away, 0 invisible.
+    pub persona_state: u8,
+}
+
+/// The user's own organisation of the library, kept locally in shelves.json.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Shelves {
+    pub favorites: Vec<u32>,
+    pub hidden: Vec<u32>,
+    pub collections: Vec<Collection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Collection {
+    pub name: String,
+    pub appids: Vec<u32>,
+}
+
+impl Default for Prefs {
+    fn default() -> Self {
+        Self {
+            prefer_steamgriddb: false,
+            show_news: true,
+            notifications: true,
+            cloud_sync: true,
+            tile_size: 150,
+            view_mode: 0,
+            theme: "system".into(),
+            reduce_motion: false,
+            window: None,
+            persona_state: 1,
+        }
+    }
+}
+
+/// The signed-in user's Steam profile from the Web API. Fields the profile hides stay empty.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Profile {
+    pub persona: String,
+    pub real_name: String,
+    pub country: String,
+    pub url: String,
+    /// Unix seconds, 0 = unknown (private profile).
+    pub created: u32,
+    /// 0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play.
+    pub state: u8,
+    pub level: Option<u32>,
+    pub xp: Option<u32>,
+    pub xp_to_next: Option<u32>,
+    pub badges: Option<u32>,
+    pub friends: Option<u32>,
+    pub recent: Vec<RecentGame>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecentGame {
+    pub appid: u32,
+    pub name: String,
+    pub minutes_2weeks: u32,
+    pub minutes_total: u32,
+}
+
+/// Games the user added from disk get ids with the top bit set; Steam app ids never use it.
+pub const LOCAL_BIT: u32 = 0x8000_0000;
+
+/// True for a game added from disk (an .exe or .app), not one from Steam.
+pub fn is_local(appid: u32) -> bool {
+    appid & LOCAL_BIT != 0
+}
+
+/// A Steam friend as the CM reports them.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Friend {
+    pub steamid: u64,
+    pub name: String,
+    /// Same numbers as Profile::state: 0 offline, 1 online, 2 busy, 3 away, 4 snooze, ...
+    pub state: u8,
+    /// Game they are in (name as Steam reports it), empty if none.
+    pub game: String,
+    pub appid: u32,
+    /// Full-size avatar URL (https), empty if unknown.
+    pub avatar: String,
+    /// Unix seconds of last logoff, 0 = unknown.
+    pub last_online: u32,
+}
+
+/// Store and PICS details for the game page.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AppMeta {
+    pub description: String,
+    pub developer: String,
+    pub publisher: String,
+    /// As Steam writes it, e.g. "12 Nov, 2019".
+    pub release: String,
+    pub genres: Vec<String>,
+    pub tags: Vec<String>,
+    /// 0 unknown, 1 unsupported, 2 playable, 3 verified (Steam Deck).
+    pub deck: u8,
+    /// https URLs, full size.
+    pub screenshots: Vec<String>,
+    pub dlc: Vec<u32>,
+    pub metacritic: u32,
+    /// Plain text (HTML stripped) minimum Windows requirements.
+    pub requirements: String,
+}
+
+/// What the library grid can filter and group on, for every owned app.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LibMeta {
+    pub genres: Vec<String>,
+    pub deck: u8,
+    /// Unix seconds, 0 = unknown.
+    pub released: u32,
+}
+
+/// Tools for a game's Wine prefix.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WineAction {
+    /// winetricks-style verbs, e.g. "vcrun2022", "d3dcompiler_47", "dotnet48".
+    InstallDeps(Vec<String>),
+    Winecfg,
+    /// Run another program inside the game's prefix (an installer, a mod tool).
+    RunExe(PathBuf),
+    OpenLogs,
+    OpenPrefix,
+    /// Delete and recreate the prefix (saves inside it are lost; the UI confirms first).
+    ResetPrefix,
+    /// End every process in the prefix (wineserver -k).
+    KillAll,
+}
+
+/// Which API key a command sets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum KeyKind {
+    SteamGridDb,
+    WebApi,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Game {
+    pub appid: u32,
+    pub name: String,
+    /// Minutes, as Steam reports.
+    pub playtime_min: u32,
+    /// Unix seconds, 0 = never.
+    pub last_played: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AchievementInfo {
+    pub name: String,
+    pub display: String,
+    pub desc: String,
+    pub hidden: bool,
+    /// Unix seconds, 0 = locked.
+    pub unlocked_at: u32,
+    /// Share of all players who have it (0-100), when Steam's global stats are known.
+    pub rarity: Option<f32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Session {
+    SignedOut,
+    Connecting,
+    /// Steam wants a code. `hint` says where it was sent.
+    NeedGuard {
+        hint: String,
+    },
+    SignedIn {
+        account: String,
+    },
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum InstallState {
+    NotInstalled,
+    /// Fetching manifests, before bytes flow.
+    Preparing,
+    Downloading {
+        done: u64,
+        total: u64,
+        bytes_per_sec: u64,
+    },
+    /// Stopped part way; Install resumes.
+    Paused {
+        done: u64,
+        total: u64,
+    },
+    Installed {
+        size: u64,
+    },
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CloudState {
+    Syncing,
+    Done { downloaded: usize, uploaded: usize },
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RunState {
+    Starting,
+    Running,
+    Stopped,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunnerInfo {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub enum Event {
+    Session(Session),
+    Library(Vec<Game>),
+    Runners(Vec<RunnerInfo>),
+    Install {
+        appid: u32,
+        state: InstallState,
+    },
+    Run {
+        appid: u32,
+        state: RunState,
+    },
+    /// Cover art is on disk. `portrait` false means the wide fallback image.
+    Art {
+        appid: u32,
+        path: PathBuf,
+        portrait: bool,
+    },
+    Hero {
+        appid: u32,
+        path: PathBuf,
+    },
+    Settings {
+        appid: u32,
+        settings: GameSettings,
+    },
+    Achievements {
+        appid: u32,
+        items: Vec<AchievementInfo>,
+    },
+    Cloud {
+        appid: u32,
+        state: CloudState,
+    },
+    /// A game unlocked an achievement just now.
+    AchievementUnlocked {
+        appid: u32,
+        item: AchievementInfo,
+    },
+    Prefs {
+        prefs: Prefs,
+        /// Whether each key is stored (the keys themselves never reach the UI).
+        sgdb_key: bool,
+        web_key: bool,
+    },
+    News {
+        appid: u32,
+        items: Vec<NewsItem>,
+    },
+    /// The whole favourites/hidden/collections state (sent at start and after every change).
+    Shelves(Shelves),
+    /// OS support per app (bits `steam::content::OS_*`), for platform filters.
+    Platforms(std::collections::HashMap<u32, u8>),
+    /// Which build is installed for a game (`OS_MAC` or `OS_WINDOWS`). Sent with Installed.
+    InstalledBuild {
+        appid: u32,
+        os: u8,
+    },
+    /// Friends with their current state; sent in full whenever anything changes.
+    Friends(Vec<Friend>),
+    /// The Steam connection dropped (false) or is back (true). The session stays signed in.
+    Online(bool),
+    Meta {
+        appid: u32,
+        meta: AppMeta,
+    },
+    LibMeta(std::collections::HashMap<u32, LibMeta>),
+    /// Installed games whose build is older than Steam's.
+    Updates(Vec<u32>),
+    /// Download order: first entry is downloading, the rest wait.
+    Queue(Vec<u32>),
+    /// Progress or result of a WineAction. `done` true ends it.
+    Wine {
+        appid: u32,
+        msg: String,
+        done: bool,
+    },
+    /// The signed-in account's profile picture is on disk.
+    Avatar(PathBuf),
+    /// Profile from the Steam Web API (needs the Web API key). None = no key.
+    Profile(Option<Profile>),
+    /// Something went wrong that the user should see.
+    Notice(String),
+}
+
+#[derive(Debug, Clone)]
+pub enum Command {
+    SignIn {
+        user: String,
+        password: String,
+    },
+    GuardCode(String),
+    CancelSignIn,
+    SignOut,
+    Refresh,
+    Install(u32),
+    Pause(u32),
+    Uninstall(u32),
+    Play(u32),
+    Stop(u32),
+    Hero(u32),
+    /// Load a game's achievements from Steam.
+    Achievements(u32),
+    GetPrefs,
+    /// Replace favourites/hidden/collections; the engine saves them and echoes `Event::Shelves`.
+    SetShelves(Shelves),
+    GetShelves,
+    /// Show the install folder in Finder.
+    Reveal(u32),
+    SetPrefs(Prefs),
+    /// Store (or, if empty, remove) an API key. Re-fetches art and avatar.
+    SetKey(KeyKind, String),
+    News(u32),
+    /// Add a program from disk to the library: a Windows .exe/.bat (runs through Wine) or a
+    /// macOS .app. Removing it later (Uninstall) never deletes its files.
+    AddLocalGame(PathBuf),
+    RenameLocal(u32, String),
+    /// Use this image file as the game's cover.
+    SetCover(u32, PathBuf),
+    Friends,
+    /// 0 offline (invisible), 1 online, 3 away, ...
+    SetPersonaState(u8),
+    Meta(u32),
+    CheckUpdates,
+    /// Stop and delete a download (paused or running).
+    Cancel(u32),
+    /// Move a queued download up (negative) or down.
+    QueueMove(u32, i32),
+    Wine(u32, WineAction),
+    /// Load the signed-in user's profile (answers with Event::Profile).
+    Profile,
+    GetSettings(u32),
+    SaveSettings(u32, GameSettings),
+}
+
+/// Handle for the UI. Cheap to clone.
+#[derive(Clone)]
+pub struct Engine {
+    tx: tokio::sync::mpsc::UnboundedSender<Command>,
+}
+
+impl Engine {
+    pub fn send(&self, c: Command) {
+        let _ = self.tx.send(c);
+    }
+}
+
+/// Start the engine on its own thread with its own tokio runtime.
+pub fn start() -> (Engine, async_channel::Receiver<Event>) {
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    let (ev_tx, ev_rx) = async_channel::unbounded();
+    std::thread::Builder::new()
+        .name("engine".into())
+        .spawn(move || {
+            // Downloads are I/O bound; two workers keep up without a thread per core.
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .max_blocking_threads(8)
+                .thread_name("engine-io")
+                .enable_all()
+                .build()
+                .expect("tokio runtime");
+            rt.block_on(core::run(rx, ev_tx));
+        })
+        .expect("engine thread");
+    (Engine { tx }, ev_rx)
+}

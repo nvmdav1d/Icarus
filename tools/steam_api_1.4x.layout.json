@@ -1,0 +1,5544 @@
+{
+ "ISteamAppList": {
+  "GetAppBuildId": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetAppInstallDir": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAppName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetInstalledApps": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetNumInstalledApps": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  }
+ },
+ "ISteamApps": {
+  "BGetDLCDataByIndex": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "BIsAppInstalled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsCybercafe": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsDlcInstalled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsLowViolence": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsSubscribed": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsSubscribedApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsSubscribedFromFreeWeekend": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsVACBanned": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "GetAppBuildId": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetAppInstallDir": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAppOwner": {
+   "flags": [],
+   "ret64": true,
+   "slot": 20,
+   "sret": true,
+   "tail": false,
+   "words": 1
+  },
+  "GetAvailableGameLanguages": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetCurrentBetaName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetCurrentGameLanguage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetDLCCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetDlcDownloadProgress": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetEarliestPurchaseUnixTime": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFileDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetInstalledDepots": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetLaunchQueryParam": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "InstallDLC": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "MarkContentCorrupt": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "RequestAllProofOfPurchaseKeys": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "RequestAppProofOfPurchaseKey": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UninstallDLC": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamClient": {
+  "BReleaseSteamPipe": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BShutdownIfAllPipesClosed": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "ConnectToGlobalUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CreateLocalUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateSteamPipe": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetIPCCallCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetISteamAppList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamApps": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamController": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamFriends": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamGameServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamGameServerStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamGenericInterface": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamHTMLSurface": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamHTTP": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamInventory": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamMatchmaking": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamMatchmakingServers": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamMusic": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamMusicRemote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamNetworking": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamParentalSettings": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamRemoteStorage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamScreenshots": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamUGC": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamUnifiedMessages": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamUserStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetISteamUtils": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetISteamVideo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "ReleaseUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetLocalIPBinding": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetWarningMessageHook": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamController": {
+  "ActivateActionSet": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetActionSetHandle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetAnalogActionData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": true,
+   "tail": false,
+   "words": 5
+  },
+  "GetAnalogActionHandle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetAnalogActionOrigins": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetConnectedControllers": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetControllerForGamepadIndex": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetCurrentActionSet": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetDigitalActionData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetDigitalActionHandle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetDigitalActionOrigins": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetGamepadIndexForController": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetGlyphForActionOrigin": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetMotionData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": true,
+   "tail": false,
+   "words": 5
+  },
+  "GetStringForActionOrigin": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "Init": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "RunFrame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "SetLEDColor": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "ShowAnalogActionOrigins": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "ShowBindingPanel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ShowDigitalActionOrigins": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "Shutdown": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "StopAnalogActionMomentum": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "TriggerHapticPulse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "TriggerRepeatedHapticPulse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "TriggerVibration": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  }
+ },
+ "ISteamFriends": {
+  "ActivateGameOverlay": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ActivateGameOverlayInviteDialog": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ActivateGameOverlayToStore": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ActivateGameOverlayToUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "ActivateGameOverlayToWebPage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ClearRichPresence": {
+   "flags": [],
+   "ret64": false,
+   "slot": 44,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "CloseClanChatWindowInSteam": {
+   "flags": [],
+   "ret64": false,
+   "slot": 63,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DownloadClanActivityCounts": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "EnumerateFollowingList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 69,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetChatMemberByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 57,
+   "sret": true,
+   "tail": false,
+   "words": 4
+  },
+  "GetClanActivityCounts": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetClanByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 19,
+   "sret": true,
+   "tail": false,
+   "words": 2
+  },
+  "GetClanChatMemberCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 56,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetClanChatMessage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 59,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetClanCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetClanName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetClanOfficerByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 41,
+   "sret": true,
+   "tail": false,
+   "words": 4
+  },
+  "GetClanOfficerCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 40,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetClanOwner": {
+   "flags": [],
+   "ret64": true,
+   "slot": 39,
+   "sret": true,
+   "tail": false,
+   "words": 3
+  },
+  "GetClanTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetCoplayFriend": {
+   "flags": [],
+   "ret64": true,
+   "slot": 51,
+   "sret": true,
+   "tail": false,
+   "words": 2
+  },
+  "GetCoplayFriendCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 50,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetFollowerCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 67,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 4,
+   "sret": true,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendCoplayGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 53,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendCoplayTime": {
+   "flags": [],
+   "ret64": false,
+   "slot": 52,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFriendCountFromSource": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendFromSourceByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 25,
+   "sret": true,
+   "tail": false,
+   "words": 4
+  },
+  "GetFriendGamePlayed": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendMessage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 66,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "GetFriendPersonaName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendPersonaNameHistory": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendPersonaState": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendRelationship": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendRichPresence": {
+   "flags": [],
+   "ret64": false,
+   "slot": 45,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendRichPresenceKeyByIndex": {
+   "flags": [],
+   "ret64": false,
+   "slot": 47,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendRichPresenceKeyCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 46,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendSteamLevel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFriendsGroupCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetFriendsGroupIDByIndex": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFriendsGroupMembersCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFriendsGroupMembersList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFriendsGroupName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetLargeFriendAvatar": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetMediumFriendAvatar": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetPersonaName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetPersonaState": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetPlayerNickname": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetSmallFriendAvatar": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetUserRestrictions": {
+   "flags": [],
+   "ret64": false,
+   "slot": 42,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "HasFriend": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "InviteUserToGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 49,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "IsClanChatAdmin": {
+   "flags": [],
+   "ret64": false,
+   "slot": 60,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "IsClanChatWindowOpenInSteam": {
+   "flags": [],
+   "ret64": false,
+   "slot": 61,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "IsFollowing": {
+   "flags": [],
+   "ret64": false,
+   "slot": 68,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "IsUserInSource": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "JoinClanChatRoom": {
+   "flags": [],
+   "ret64": false,
+   "slot": 54,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "LeaveClanChatRoom": {
+   "flags": [],
+   "ret64": false,
+   "slot": 55,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "OpenClanChatWindowInSteam": {
+   "flags": [],
+   "ret64": false,
+   "slot": 62,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ReplyToFriendMessage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 65,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RequestClanOfficerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 38,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RequestFriendRichPresence": {
+   "flags": [],
+   "ret64": false,
+   "slot": 48,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RequestUserInformation": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SendClanChatMessage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 58,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetInGameVoiceSpeaking": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetListenForFriendsMessages": {
+   "flags": [],
+   "ret64": false,
+   "slot": 64,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetPersonaName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetPlayedWith": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetRichPresence": {
+   "flags": [],
+   "ret64": false,
+   "slot": 43,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  }
+ },
+ "ISteamGameServer": {
+  "AssociateWithClan": {
+   "flags": [],
+   "ret64": false,
+   "slot": 42,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "BLoggedOn": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BSecure": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BUpdateUserData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "BeginAuthSession": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "CancelAuthTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ClearAllKeyValues": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "ComputeNewPlayerCompatibility": {
+   "flags": [],
+   "ret64": false,
+   "slot": 43,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateUnauthenticatedUserConnection": {
+   "flags": [],
+   "ret64": true,
+   "slot": 25,
+   "sret": true,
+   "tail": false,
+   "words": 1
+  },
+  "EnableHeartbeats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 39,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EndAuthSession": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ForceHeartbeat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 41,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetAuthSessionTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetGameplayStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetNextOutgoingPacket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 38,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetPublicIP": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetServerReputation": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "GetSteamID": {
+   "flags": [],
+   "ret64": true,
+   "slot": 10,
+   "sret": true,
+   "tail": false,
+   "words": 1
+  },
+  "HandleIncomingPacket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "InitGameServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "LogOff": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "LogOn": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "LogOnAnonymous": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "RequestUserGroupStatus": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SendUserConnectAndAuthenticate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SendUserDisconnect": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetBotPlayerCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetDedicatedServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetGameData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetGameDescription": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetGameTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetHeartbeatInterval": {
+   "flags": [],
+   "ret64": false,
+   "slot": 40,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetKeyValue": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetMapName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetMaxPlayerCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetModDir": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetPasswordProtected": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetProduct": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetRegion": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetServerName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetSpectatorPort": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetSpectatorServerName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UserHasLicenseForApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "WasRestartRequested": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  }
+ },
+ "ISteamGameServerStats": {
+  "ClearUserAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetUserAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetUserStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetUserStat0": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RequestUserStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetUserAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetUserStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetUserStat0": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "StoreUserStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "UpdateUserAvgRateStat": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  }
+ },
+ "ISteamHTMLSurface": {
+  "AddHeader": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AllowStartRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CopyToClipboard": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CreateBrowser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DestructISteamHTMLSurface": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ExecuteJavascript": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "Find": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetLinkAtPosition": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GoBack": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GoForward": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "Init": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "JSDialogResponse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "KeyChar": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "KeyDown": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "KeyUp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "LoadURL": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "MouseDoubleClick": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "MouseDown": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "MouseMove": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "MouseUp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "MouseWheel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "PasteFromClipboard": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "Reload": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "RemoveBrowser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetBackgroundMode": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetCookie": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "SetDPIScalingFactor": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetHorizontalScroll": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetKeyFocus": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetPageScaleFactor": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetVerticalScroll": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "Shutdown": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "StopFind": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "StopLoad": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ViewSource": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamHTTP": {
+  "CreateCookieContainer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CreateHTTPRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DeferHTTPRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetHTTPDownloadProgressPct": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetHTTPRequestWasTimedOut": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetHTTPResponseBodyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetHTTPResponseBodySize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetHTTPResponseHeaderSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetHTTPResponseHeaderValue": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetHTTPStreamingResponseBodyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "PrioritizeHTTPRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ReleaseCookieContainer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ReleaseHTTPRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SendHTTPRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SendHTTPRequestAndStreamResponse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetCookie": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetHTTPRequestAbsoluteTimeoutMS": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetHTTPRequestContextValue": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetHTTPRequestCookieContainer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetHTTPRequestGetOrPostParameter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetHTTPRequestHeaderValue": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetHTTPRequestNetworkActivityTimeout": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetHTTPRequestRawPostBody": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetHTTPRequestRequiresVerifiedCertificate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetHTTPRequestUserAgentInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  }
+ },
+ "ISteamInventory": {
+  "AddPromoItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "AddPromoItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "CheckResultSteamID": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "ConsumeItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "DeserializeResult": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "DestroyResult": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ExchangeItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GenerateItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetAllItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetEligiblePromoItemDefinitionIDs": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetItemDefinitionIDs": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetItemDefinitionProperty": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetItemsByID": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetResultItemProperty": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetResultItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetResultStatus": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetResultTimestamp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GrantPromoItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "LoadItemDefinitions": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "RequestEligiblePromoItemDefinitionsIDs": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SendItemDropHeartbeat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "SerializeResult": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "TradeItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 9
+  },
+  "TransferItemQuantity": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "TriggerItemDrop": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  }
+ },
+ "ISteamMatchmaking": {
+  "AddFavoriteGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "AddRequestLobbyListCompatibleMembersFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "AddRequestLobbyListDistanceFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "AddRequestLobbyListFilterSlotsAvailable": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "AddRequestLobbyListNearValueFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "AddRequestLobbyListNumericalFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AddRequestLobbyListResultCountFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "AddRequestLobbyListStringFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "CreateLobby": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DeleteLobbyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetFavoriteGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetFavoriteGameCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetLobbyByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 12,
+   "sret": true,
+   "tail": false,
+   "words": 2
+  },
+  "GetLobbyChatEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetLobbyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetLobbyDataByIndex": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "GetLobbyDataCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetLobbyGameServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetLobbyMemberByIndex": {
+   "flags": [],
+   "ret64": true,
+   "slot": 18,
+   "sret": true,
+   "tail": false,
+   "words": 4
+  },
+  "GetLobbyMemberData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetLobbyMemberLimit": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetLobbyOwner": {
+   "flags": [],
+   "ret64": true,
+   "slot": 35,
+   "sret": true,
+   "tail": false,
+   "words": 3
+  },
+  "GetNumLobbyMembers": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "InviteUserToLobby": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "JoinLobby": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "LeaveLobby": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RemoveFavoriteGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "RequestLobbyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RequestLobbyList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "SendLobbyChatMsg": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetLinkedLobby": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetLobbyData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetLobbyGameServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "SetLobbyJoinable": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetLobbyMemberData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetLobbyMemberLimit": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetLobbyOwner": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SetLobbyType": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  }
+ },
+ "ISteamMatchmakingPingResponse": {
+  "ServerFailedToRespond": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "ServerResponded": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamMatchmakingPlayersResponse": {
+  "AddPlayerToList": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "PlayersFailedToRespond": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "PlayersRefreshComplete": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  }
+ },
+ "ISteamMatchmakingRulesResponse": {
+  "RulesFailedToRespond": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "RulesRefreshComplete": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "RulesResponded": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  }
+ },
+ "ISteamMatchmakingServerListResponse": {
+  "RefreshComplete": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ServerFailedToRespond": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ServerResponded": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  }
+ },
+ "ISteamMatchmakingServers": {
+  "CancelQuery": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CancelServerQuery": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetServerCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetServerDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "IsRefreshing": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "PingServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "PlayerDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RefreshQuery": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "RefreshServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ReleaseRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "RequestFavoritesServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RequestFriendsServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RequestHistoryServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RequestInternetServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RequestLANServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RequestSpectatorServerList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "ServerRules": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  }
+ },
+ "ISteamMusic": {
+  "BIsEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsPlaying": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "GetPlaybackStatus": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetVolume": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "Pause": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "Play": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "PlayNext": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "PlayPrevious": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "SetVolume": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamMusicRemote": {
+  "BActivationSuccess": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsCurrentMusicRemote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "CurrentEntryDidChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "CurrentEntryIsAvailable": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CurrentEntryWillChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "DeregisterSteamMusicRemote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "EnableLooped": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnablePlayNext": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnablePlayPrevious": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnablePlaylists": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnableQueue": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnableShuffled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "PlaylistDidChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "PlaylistWillChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "QueueDidChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "QueueWillChange": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "RegisterSteamMusicRemote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ResetPlaylistEntries": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "ResetQueueEntries": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "SetCurrentPlaylistEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetCurrentQueueEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetDisplayName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetPNGIcon_64x64": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetPlaylistEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetQueueEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdateCurrentEntryCoverArt": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "UpdateCurrentEntryElapsedSeconds": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UpdateCurrentEntryText": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UpdateLooped": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UpdatePlaybackStatus": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UpdateShuffled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UpdateVolume": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ },
+ "ISteamNetworking": {
+  "AcceptP2PSessionWithUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "AllowP2PPacketRelay": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "CloseP2PChannelWithUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "CloseP2PSessionWithUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateConnectionSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "CreateListenSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "CreateP2PConnectionSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "DestroyListenSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DestroySocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetListenSocketInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetMaxPacketSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetP2PSessionState": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetSocketConnectionType": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetSocketInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "IsDataAvailable": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "IsDataAvailableOnSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "IsP2PPacketAvailable": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ReadP2PPacket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "RetrieveData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "RetrieveDataFromSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SendDataOnSocket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "SendP2PPacket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  }
+ },
+ "ISteamParentalSettings": {
+  "BIsAppBlocked": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsAppInBlockList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsFeatureBlocked": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsFeatureInBlockList": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "BIsParentalLockEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsParentalLockLocked": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  }
+ },
+ "ISteamRemoteStorage": {
+  "CommitPublishedFileUpdate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 38,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreatePublishedFileUpdateRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DeletePublishedFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 40,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "EnumeratePublishedFilesByUserAction": {
+   "flags": [],
+   "ret64": false,
+   "slot": 52,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "EnumeratePublishedWorkshopFiles": {
+   "flags": [],
+   "ret64": false,
+   "slot": 53,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "EnumerateUserPublishedFiles": {
+   "flags": [],
+   "ret64": false,
+   "slot": 41,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "EnumerateUserSharedWorkshopFiles": {
+   "flags": [],
+   "ret64": false,
+   "slot": 49,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "EnumerateUserSubscribedFiles": {
+   "flags": [],
+   "ret64": false,
+   "slot": 43,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileDelete": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileExists": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileForget": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FilePersisted": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileRead": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "FileReadAsync": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "FileReadAsyncComplete": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "FileShare": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileWrite": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "FileWriteAsync": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "FileWriteStreamCancel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "FileWriteStreamClose": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "FileWriteStreamOpen": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FileWriteStreamWriteChunk": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetCachedUGCCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetCachedUGCHandle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFileCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetFileNameAndSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetFileSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetFileTimestamp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetPublishedFileDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 39,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetPublishedItemVoteDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 46,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetQuota": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetSyncPlatforms": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetUGCDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "GetUGCDownloadProgress": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetUserPublishedItemVoteDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 48,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "IsCloudEnabledForAccount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "IsCloudEnabledForApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "PublishVideo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 50,
+   "sret": false,
+   "tail": false,
+   "words": 9
+  },
+  "PublishWorkshopFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 8
+  },
+  "SetCloudEnabledForApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetSyncPlatforms": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetUserPublishedFileAction": {
+   "flags": [],
+   "ret64": false,
+   "slot": 51,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SubscribePublishedFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 42,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "UGCDownload": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UGCDownloadToLocation": {
+   "flags": [],
+   "ret64": false,
+   "slot": 54,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "UGCRead": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "UnsubscribePublishedFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 44,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "UpdatePublishedFileDescription": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFileFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFilePreviewFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFileSetChangeDescription": {
+   "flags": [],
+   "ret64": false,
+   "slot": 45,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFileTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFileTitle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdatePublishedFileVisibility": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "UpdateUserPublishedItemVote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 47,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  }
+ },
+ "ISteamScreenshots": {
+  "AddScreenshotToLibrary": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "AddVRScreenshotToLibrary": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "HookScreenshots": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "IsScreenshotsHooked": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "SetLocation": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "TagPublishedFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "TagUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "TriggerScreenshot": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "WriteScreenshot": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  }
+ },
+ "ISteamUGC": {
+  "AddAppDependency": {
+   "flags": [],
+   "ret64": false,
+   "slot": 70,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AddDependency": {
+   "flags": [],
+   "ret64": false,
+   "slot": 68,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "AddExcludedTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AddItemKeyValueTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 43,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "AddItemPreviewFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 44,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "AddItemPreviewVideo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 45,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AddItemToFavorites": {
+   "flags": [],
+   "ret64": false,
+   "slot": 53,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "AddRequiredKeyValueTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "AddRequiredTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "BInitWorkshopForGameServer": {
+   "flags": [],
+   "ret64": false,
+   "slot": 63,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateQueryAllUGCRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "CreateQueryUGCDetailsRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "CreateQueryUserUGCRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "DeleteItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 73,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "DownloadItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 62,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAppDependencies": {
+   "flags": [],
+   "ret64": false,
+   "slot": 72,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetItemDownloadInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 61,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetItemInstallInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 60,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "GetItemState": {
+   "flags": [],
+   "ret64": false,
+   "slot": 59,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetItemUpdateProgress": {
+   "flags": [],
+   "ret64": false,
+   "slot": 50,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetNumSubscribedItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 57,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetQueryUGCAdditionalPreview": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 9
+  },
+  "GetQueryUGCChildren": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetQueryUGCKeyValueTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 8
+  },
+  "GetQueryUGCMetadata": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetQueryUGCNumAdditionalPreviews": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetQueryUGCNumKeyValueTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetQueryUGCPreviewURL": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetQueryUGCResult": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetQueryUGCStatistic": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetSubscribedItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 58,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetUserItemVote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 52,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ReleaseQueryUGCRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RemoveAppDependency": {
+   "flags": [],
+   "ret64": false,
+   "slot": 71,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RemoveDependency": {
+   "flags": [],
+   "ret64": false,
+   "slot": 69,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "RemoveItemFromFavorites": {
+   "flags": [],
+   "ret64": false,
+   "slot": 54,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RemoveItemKeyValueTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 42,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RemoveItemPreview": {
+   "flags": [],
+   "ret64": false,
+   "slot": 48,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RequestUGCDetails": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SendQueryUGCRequest": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetAllowCachedResponse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetCloudFileNameFilter": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemContent": {
+   "flags": [],
+   "ret64": false,
+   "slot": 40,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemDescription": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemMetadata": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemPreview": {
+   "flags": [],
+   "ret64": false,
+   "slot": 41,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 39,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemTitle": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemUpdateLanguage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetItemVisibility": {
+   "flags": [],
+   "ret64": false,
+   "slot": 38,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetLanguage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetMatchAnyTag": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetRankedByTrendDays": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnAdditionalPreviews": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnChildren": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnKeyValueTags": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnLongDescription": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnMetadata": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnOnlyIDs": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnPlaytimeStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetReturnTotalOnly": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetSearchText": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SetUserItemVote": {
+   "flags": [],
+   "ret64": false,
+   "slot": 51,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "StartItemUpdate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "StartPlaytimeTracking": {
+   "flags": [],
+   "ret64": false,
+   "slot": 65,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "StopPlaytimeTracking": {
+   "flags": [],
+   "ret64": false,
+   "slot": 66,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "StopPlaytimeTrackingForAllItems": {
+   "flags": [],
+   "ret64": false,
+   "slot": 67,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "SubmitItemUpdate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 49,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "SubscribeItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 55,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SuspendDownloads": {
+   "flags": [],
+   "ret64": false,
+   "slot": 64,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "UnsubscribeItem": {
+   "flags": [],
+   "ret64": false,
+   "slot": 56,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "UpdateItemPreviewFile": {
+   "flags": [],
+   "ret64": false,
+   "slot": 46,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "UpdateItemPreviewVideo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 47,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  }
+ },
+ "ISteamUnifiedMessages": {
+  "GetMethodResponseData": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetMethodResponseInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "ReleaseMethod": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SendMethod": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "SendNotification": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  }
+ },
+ "ISteamUser": {
+  "AdvertiseGame": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "BIsBehindNAT": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsPhoneIdentifying": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsPhoneRequiringVerification": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsPhoneVerified": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BIsTwoFactorEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BLoggedOn": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "BeginAuthSession": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "CancelAuthTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "DecompressVoice": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "EndAuthSession": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetAuthSessionTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAvailableVoice": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetEncryptedAppTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetGameBadgeLevel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetHSteamUser": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetPlayerSteamLevel": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetSteamID": {
+   "flags": [],
+   "ret64": true,
+   "slot": 2,
+   "sret": true,
+   "tail": false,
+   "words": 1
+  },
+  "GetUserDataFolder": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetVoice": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 9
+  },
+  "GetVoiceOptimalSampleRate": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "InitiateGameConnection": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 7
+  },
+  "RequestEncryptedAppTicket": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "RequestStoreAuthURL": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "StartVoiceRecording": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "StopVoiceRecording": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "TerminateGameConnection": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "TrackAppUsageEvent": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "UserHasLicenseForApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  }
+ },
+ "ISteamUserStats": {
+  "AttachLeaderboardUGC": {
+   "flags": [],
+   "ret64": false,
+   "slot": 32,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "ClearAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "DownloadLeaderboardEntries": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "DownloadLeaderboardEntriesForUsers": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "FindLeaderboard": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "FindOrCreateLeaderboard": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetAchievementAchievedPercent": {
+   "flags": [],
+   "ret64": false,
+   "slot": 37,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetAchievementAndUnlockTime": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetAchievementDisplayAttribute": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetAchievementIcon": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetAchievementName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetDownloadedLeaderboardEntry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 30,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "GetGlobalStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 40,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetGlobalStat0": {
+   "flags": [],
+   "ret64": false,
+   "slot": 39,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetGlobalStatHistory": {
+   "flags": [],
+   "ret64": false,
+   "slot": 42,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetGlobalStatHistory0": {
+   "flags": [],
+   "ret64": false,
+   "slot": 41,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetLeaderboardDisplayType": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetLeaderboardEntryCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetLeaderboardName": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetLeaderboardSortMethod": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetMostAchievedAchievementInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 35,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetNextMostAchievedAchievementInfo": {
+   "flags": [],
+   "ret64": false,
+   "slot": 36,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetNumAchievements": {
+   "flags": [],
+   "ret64": false,
+   "slot": 14,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetNumberOfCurrentPlayers": {
+   "flags": [],
+   "ret64": false,
+   "slot": 33,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "GetStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetStat0": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetUserAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetUserAchievementAndUnlockTime": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "GetUserStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "GetUserStat0": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "IndicateAchievementProgress": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "RequestCurrentStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "RequestGlobalAchievementPercentages": {
+   "flags": [],
+   "ret64": false,
+   "slot": 34,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "RequestGlobalStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 38,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "RequestUserStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "ResetAllStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetAchievement": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetStat": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetStat0": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "StoreStats": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "UpdateAvgRateStat": {
+   "flags": [
+    "float"
+   ],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 4
+  },
+  "UploadLeaderboardScore": {
+   "flags": [],
+   "ret64": false,
+   "slot": 31,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  }
+ },
+ "ISteamUtils": {
+  "BOverlayNeedsPresent": {
+   "flags": [],
+   "ret64": false,
+   "slot": 18,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "CheckFileSignature": {
+   "flags": [],
+   "ret64": false,
+   "slot": 19,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetAPICallFailureReason": {
+   "flags": [],
+   "ret64": false,
+   "slot": 12,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetAPICallResult": {
+   "flags": [],
+   "ret64": false,
+   "slot": 13,
+   "sret": false,
+   "tail": false,
+   "words": 6
+  },
+  "GetAppID": {
+   "flags": [],
+   "ret64": false,
+   "slot": 9,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetCSERIPPort": {
+   "flags": [],
+   "ret64": false,
+   "slot": 7,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetConnectedUniverse": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetCurrentBatteryPower": {
+   "flags": [],
+   "ret64": false,
+   "slot": 8,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "GetEnteredGamepadTextInput": {
+   "flags": [],
+   "ret64": false,
+   "slot": 22,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "GetEnteredGamepadTextLength": {
+   "flags": [],
+   "ret64": false,
+   "slot": 21,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetIPCCallCount": {
+   "flags": [],
+   "ret64": false,
+   "slot": 15,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetIPCountry": {
+   "flags": [],
+   "ret64": false,
+   "slot": 4,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetImageRGBA": {
+   "flags": [],
+   "ret64": false,
+   "slot": 6,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetImageSize": {
+   "flags": [],
+   "ret64": false,
+   "slot": 5,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetSecondsSinceAppActive": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetSecondsSinceComputerActive": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetServerRealTime": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "GetSteamUILanguage": {
+   "flags": [],
+   "ret64": false,
+   "slot": 23,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  },
+  "IsAPICallCompleted": {
+   "flags": [],
+   "ret64": false,
+   "slot": 11,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "IsOverlayEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 17,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "IsSteamInBigPictureMode": {
+   "flags": [],
+   "ret64": false,
+   "slot": 26,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "IsSteamRunningInVR": {
+   "flags": [],
+   "ret64": false,
+   "slot": 24,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "IsVRHeadsetStreamingEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 28,
+   "sret": false,
+   "tail": false,
+   "words": 0
+  },
+  "SetOverlayNotificationInset": {
+   "flags": [],
+   "ret64": false,
+   "slot": 25,
+   "sret": false,
+   "tail": false,
+   "words": 2
+  },
+  "SetOverlayNotificationPosition": {
+   "flags": [],
+   "ret64": false,
+   "slot": 10,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetVRHeadsetStreamingEnabled": {
+   "flags": [],
+   "ret64": false,
+   "slot": 29,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "SetWarningMessageHook": {
+   "flags": [],
+   "ret64": false,
+   "slot": 16,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "ShowGamepadTextInput": {
+   "flags": [],
+   "ret64": false,
+   "slot": 20,
+   "sret": false,
+   "tail": false,
+   "words": 5
+  },
+  "StartVRDashboard": {
+   "flags": [],
+   "ret64": false,
+   "slot": 27,
+   "sret": false,
+   "tail": true,
+   "words": 0
+  }
+ },
+ "ISteamVideo": {
+  "GetOPFSettings": {
+   "flags": [],
+   "ret64": false,
+   "slot": 2,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "GetOPFStringForApp": {
+   "flags": [],
+   "ret64": false,
+   "slot": 3,
+   "sret": false,
+   "tail": false,
+   "words": 3
+  },
+  "GetVideoURL": {
+   "flags": [],
+   "ret64": false,
+   "slot": 0,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  },
+  "IsBroadcasting": {
+   "flags": [],
+   "ret64": false,
+   "slot": 1,
+   "sret": false,
+   "tail": false,
+   "words": 1
+  }
+ }
+}

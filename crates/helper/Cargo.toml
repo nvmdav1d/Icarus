@@ -1,0 +1,21 @@
+[package]
+name = "steamac-helper"
+version = "0.1.0"
+edition = "2021"
+description = "Stands in for steam.exe inside a Wine prefix: publishes the registry keys games look for, then stays alive."
+
+[workspace]
+
+[[bin]]
+name = "steam"
+path = "src/main.rs"
+
+[dependencies]
+windows-sys = { version = "0.61", default-features = false, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Diagnostics_ToolHelp", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_Security"] }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+[profile.dev]
+panic = "abort"
