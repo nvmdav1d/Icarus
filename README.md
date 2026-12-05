@@ -1,6 +1,8 @@
-# Icarus 
+# **Icarus**
 
 A standalone Steam client for macOS, written in Rust with [GPUI](https://www.gpui.rs). It logs into Steam, shows your library, downloads and updates your games, and launches them: Windows builds through a Wine runner you already have, and native Mac builds directly.
+
+***Icarus*** is being devoloped to be a full replacment of steams heavy launcher which uses more than 1gb of idle ram and takes 5+ seconds to open. Valves steam launcher uses the CEF (Chromium Embeded Framework) which packs a whole chromium bundle making steam take up gigabytes of storage. Icaruses binary takes up less than 80mb and uses around 350 ish mb of ram. *(Peformance will be refinded further in)*. I am hoping this project could replace lots of peoples steam client espically with lower specs or mac users.
 
 There is no Windows Steam client involved. For Windows games that need Steamworks, steamac ships its own Steamworks bridge (a small Rust `steamclient.dll` plus a stand-in `steam.exe`) that runs inside the game's Wine prefix. There is no DRM bypass and no Steam API emulator: you sign in with your own account and only your own licenses are used.
 
@@ -9,7 +11,6 @@ Status: early, under active development. See `docs/PLAN.md` for the roadmap.
 ## Features
 
 - Library grid with cover art, search, sorting, filters (installed, unplayed), favorites, hidden games, local collections, and grid / list / compact views
-- Game detail page: about text, screenshots, DLC, achievements, play time, update detection
 - Downloads: install, update (changed chunks only), verify, uninstall; queue with progress, pause and cancel; resumes after quit
 - Steam Cloud save sync before launch and after exit (never deletes remote files)
 - Achievements through the Steamworks bridge
@@ -24,8 +25,7 @@ Status: early, under active development. See `docs/PLAN.md` for the roadmap.
 
 - macOS on Apple Silicon (the plan targets macOS 14+)
 - Rust stable
-- Full Xcode (not only Command Line Tools) and the Metal toolchain; check with `xcrun --find metal`
-- A Wine runner for Windows games: CrossOver, Apple's Game Porting Toolkit, NotProton, or a Wine build of your own. steamac detects what is installed and never bundles Wine.
+- A Wine runner for Windows games: CrossOver or a Wine build of your own. steamac detects what is installed and never bundles Wine.
 
 ## Build and run
 
@@ -122,3 +122,4 @@ On a game's page: Esc goes back, Return or Space plays or installs.
 - Windows games with kernel-level anti-cheat will not run under Wine.
 - Compatibility of any Windows game depends on the Wine runner you pick.
 - Early software: expect rough edges.
+-- Steam family games dont show up yet 
