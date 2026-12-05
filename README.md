@@ -2,7 +2,7 @@
 
 A standalone Steam client for macOS, written in Rust with [GPUI](https://www.gpui.rs). It logs into Steam, shows your library, downloads and updates your games, and launches them: Windows builds through a Wine runner you already have, and native Mac builds directly.
 
-***Icarus*** is being devoloped to be a full replacment of steams heavy launcher which uses more than 1gb of idle ram and takes 5+ seconds to open. Valves steam launcher uses the CEF (Chromium Embeded Framework) which packs a whole chromium bundle making steam take up gigabytes of storage. Icaruses binary takes up less than 80mb and uses around 350 ish mb of ram. *(Peformance will be refinded further in)*. I am hoping this project could replace lots of peoples steam client espically with lower specs or mac users.
+***Icarus*** is being devoloped to be a full replacment of steams heavy launcher which uses more than 1gb of idle ram and takes 5+ seconds to open. Valves steam launcher uses the CEF (Chromium Embeded Framework) which packs a whole chromium bundle making steam take up gigabytes of storage. Icaruses binary takes up less than 80mb and uses around 300 ish mb of ram. *(Peformance will be refinded further in)*. I am hoping this project could replace lots of peoples steam client espically with lower specs or mac users.
 
 There is no Windows Steam client involved. For Windows games that need Steamworks, steamac ships its own Steamworks bridge (a small Rust `steamclient.dll` plus a stand-in `steam.exe`) that runs inside the game's Wine prefix. There is no DRM bypass and no Steam API emulator: you sign in with your own account and only your own licenses are used.
 
