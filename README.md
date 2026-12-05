@@ -1,4 +1,4 @@
-# steamac
+# Icarus 
 
 A standalone Steam client for macOS, written in Rust with [GPUI](https://www.gpui.rs). It logs into Steam, shows your library, downloads and updates your games, and launches them: Windows builds through a Wine runner you already have, and native Mac builds directly.
 
