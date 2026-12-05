@@ -40,7 +40,7 @@ Environment knobs:
 
 | Variable | Effect |
 | --- | --- |
-| `STEAMAC_NO_KEYCHAIN=1` | Debug builds keep the refresh token in a file instead of the Keychain, so rebuilds do not prompt for access. Development only. |
+| `STEAMAC_KEYCHAIN=1` | Debug builds keep the refresh token and API keys in a private file by default, so rebuilds do not prompt for Keychain access. Set this to use the Keychain in a debug build. Release builds always use the Keychain. |
 | `STEAMAC_PERF=1` | Logs renders per second and list rebuild time. |
 
 Tests and checks: `cargo test --workspace`, `cargo fmt`, `cargo clippy -- -D warnings`.

@@ -242,7 +242,12 @@ impl Core {
                 self.emit(Event::Session(Session::SignedOut));
             }
             Command::SignOut => self.spawn(|c| async move {
-                steam::clear_token()?;
+                // Sign out even when the Keychain will not let go of the saved login, but say so.
+                if let Ok(Err(e)) = tokio::task::spawn_blocking(steam::clear_token).await {
+                    c.notice(format!(
+                        "Signed out, but the saved sign-in could not be removed from the Keychain ({e})."
+                    ));
+                }
                 c.social.detach();
                 lock(&c.sh).conn = None;
                 let _ = std::fs::remove_file(c.support.join("library.json"));
@@ -577,9 +582,35 @@ impl Core {
     // ---- sign in -------------------------------------------------------------------------
 
     async fn auto_login(&self) -> Result<(), Error> {
-        let Some((account, token)) = steam::load_token()? else {
-            self.emit(Event::Session(Session::SignedOut));
-            return Ok(());
+        // The Keychain can pop up an access prompt that blocks until answered: keep it off the
+        // async threads. If it refuses (declined prompt), show the sign-in screen: staying on
+        // "Connecting" would leave the user with no way in.
+        let mut load = tokio::task::spawn_blocking(steam::load_token);
+        let saved = tokio::select! {
+            done = &mut load => done,
+            // A macOS access prompt can hide behind other windows: tell the user it exists.
+            () = tokio::time::sleep(Duration::from_secs(3)) => {
+                self.notice(
+                    "macOS may be asking for permission to use the Keychain. Look for its dialog and choose \"Always Allow\".",
+                );
+                load.await
+            }
+        }
+        .map_err(|e| Error::Other(e.to_string()))?;
+        let (account, token) = match saved {
+            Ok(Some(login)) => login,
+            Ok(None) => {
+                self.emit(Event::Session(Session::SignedOut));
+                return Ok(());
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "saved sign-in unreadable");
+                self.notice(
+                    "macOS did not let Icarus read your saved sign-in from the Keychain. Sign in again, and choose \"Always Allow\" if macOS asks.",
+                );
+                self.emit(Event::Session(Session::SignedOut));
+                return Ok(());
+            }
         };
         self.emit(Event::Session(Session::Connecting));
         let servers = ServerList::discover().await;
@@ -604,7 +635,10 @@ impl Core {
         self.emit(Event::Session(Session::Connecting));
         match self.sign_in_inner(&user, &password).await {
             Ok(()) => {}
-            Err(e) => self.emit(Event::Session(Session::Failed(e.to_string()))),
+            Err(e) => {
+                tracing::warn!(error = %e, "sign-in failed");
+                self.emit(Event::Session(Session::Failed(friendly_login_error(&e))))
+            }
         }
     }
 
@@ -643,7 +677,11 @@ impl Core {
         lock(&self.sh).guard = None;
         // After a password login this is the long-lived refresh token.
         if let Some(t) = conn.access_token() {
-            if let Err(e) = steam::save_token(user, t) {
+            let (account, token) = (user.to_string(), t.to_string());
+            let saved = tokio::task::spawn_blocking(move || steam::save_token(&account, &token))
+                .await
+                .map_err(|e| Error::Other(e.to_string()))?;
+            if let Err(e) = saved {
                 self.notice(format!(
                     "Could not save your sign-in ({e}). You will sign in again next time."
                 ));
@@ -2102,6 +2140,33 @@ impl Core {
     }
 }
 
+/// Steam's login errors, in words that say what to check. The library folds several different
+/// failures (wrong password, wrong account name, locked or deleted account) into one
+/// "invalid credentials", so that message has to cover all of them.
+fn friendly_login_error(e: &Error) -> String {
+    use steam::steam_vent::{ConnectionError, LoginError};
+    match e {
+        Error::Connection(ConnectionError::LoginError(l)) => match l {
+            LoginError::InvalidCredentials => "Steam did not accept that sign-in. Check the account \
+                name (the one you sign in with, not your email or display name) and the password. \
+                If both are right, the account may be locked: try signing in at store.steampowered.com."
+                .into(),
+            LoginError::RateLimited => {
+                "Steam says there were too many sign-in attempts. Wait about half an hour and try again."
+                    .into()
+            }
+            LoginError::SteamGuardRequired => {
+                "Steam Guard approval is needed. Approve the sign-in in the Steam mobile app, or enter your code."
+                    .into()
+            }
+            LoginError::UnavailableAccount => "That account is not available right now.".into(),
+            _ => e.to_string(),
+        },
+        Error::Connection(ConnectionError::Aborted) => "Sign-in was cancelled.".into(),
+        _ => e.to_string(),
+    }
+}
+
 /// Delete every installed depot's files in `dir`, and whatever an unfinished download left
 /// (unknown files stay).
 async fn remove_depots(dir: PathBuf) -> Result<(), Error> {
@@ -2215,5 +2280,17 @@ mod tests {
         assert!(crate::is_local(id));
         assert_eq!(id, local_id(&exe));
         assert_ne!(id, local_id(&app));
+    }
+
+    #[test]
+    fn login_errors_say_what_to_check() {
+        use steam::steam_vent::{ConnectionError, LoginError};
+        let wrap = |l| Error::Connection(ConnectionError::LoginError(l));
+        assert!(
+            friendly_login_error(&wrap(LoginError::InvalidCredentials)).contains("account name")
+        );
+        assert!(friendly_login_error(&wrap(LoginError::RateLimited)).contains("too many"));
+        assert!(friendly_login_error(&wrap(LoginError::SteamGuardRequired)).contains("Steam Guard"));
+        assert!(friendly_login_error(&Error::Other("boom".into())).contains("boom"));
     }
 }

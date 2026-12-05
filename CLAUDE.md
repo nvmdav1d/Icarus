@@ -28,4 +28,4 @@ Full plan: docs/PLAN.md. Work one phase at a time; tick tasks off in PLAN.md.
 - Run: cargo run -p app
 - Test: cargo test --workspace
 - Steamworks end-to-end (needs saved login, touches one Spacewar achievement and relocks it): tools/test-steamworks.sh
-- Dev: STEAMAC_NO_KEYCHAIN=1 keeps the token in a file (debug builds) so Keychain does not prompt on every rebuild.
+- Dev: debug builds keep the token in a 0600 file by default so Keychain does not prompt on every rebuild; STEAMAC_KEYCHAIN=1 uses the Keychain (file only as fallback). Release builds use only the Keychain.

@@ -19,6 +19,7 @@ tracing.workspace = true
 zip = "9.9.0"
 
 [dev-dependencies]
+tempfile = "3.27.0"
 anyhow.workspace = true
 rpassword = "7.5.5"
 tracing-subscriber.workspace = true
