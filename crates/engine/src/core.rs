@@ -341,6 +341,11 @@ impl Core {
                 Ok(())
             }),
             Command::Hero(id) => self.spawn(|c| async move { c.hero(id).await }),
+            // TODO(covers agent): FetchImages, CoverChoices, UseCover, ResetCover.
+            Command::FetchImages(_)
+            | Command::CoverChoices(_)
+            | Command::UseCover(..)
+            | Command::ResetCover(_) => {}
             Command::Meta(id) if crate::is_local(id) => {}
             Command::Meta(id) => self.spawn(|c| async move {
                 let conn = c.conn().ok();
@@ -349,7 +354,8 @@ impl Core {
                 Ok(())
             }),
             Command::Achievements(id) => self.spawn(|c| async move {
-                let conn = c.conn()?;
+                // The page can open from the cached library before sign-in finishes; the UI asks again.
+                let Ok(conn) = c.conn() else { return Ok(()) };
                 let (snap, global) = tokio::join!(
                     steam::stats::get(&conn, id),
                     web::global_percents(&c.http, id)

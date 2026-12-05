@@ -196,6 +196,17 @@ pub enum WineAction {
     KillAll,
 }
 
+/// One SteamGridDB cover offered for a game.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoverChoice {
+    /// Full-size image URL (https).
+    pub url: String,
+    /// Small preview URL (https); fetch it with Command::FetchImages.
+    pub thumb: String,
+    /// Style/author label, e.g. "alternate by Nacho", may be empty.
+    pub label: String,
+}
+
 /// Which API key a command sets.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum KeyKind {
@@ -358,6 +369,13 @@ pub enum Event {
         msg: String,
         done: bool,
     },
+    /// Remote images the engine fetched to disk: (url, local path). The UI never loads URLs itself.
+    Images(Vec<(String, PathBuf)>),
+    /// SteamGridDB covers for a game (empty list = none found or no key).
+    CoverChoices {
+        appid: u32,
+        items: Vec<CoverChoice>,
+    },
     /// The signed-in account's profile picture is on disk.
     Avatar(PathBuf),
     /// Profile from the Steam Web API (needs the Web API key). None = no key.
@@ -398,6 +416,14 @@ pub enum Command {
     /// macOS .app. Removing it later (Uninstall) never deletes its files.
     AddLocalGame(PathBuf),
     RenameLocal(u32, String),
+    /// Download these https image URLs to the cache; answered with Event::Images.
+    FetchImages(Vec<String>),
+    /// List SteamGridDB covers for a game (needs the SteamGridDB key); answers CoverChoices.
+    CoverChoices(u32),
+    /// Use this SteamGridDB full-size URL as the game's cover.
+    UseCover(u32, String),
+    /// Go back to the normal cover.
+    ResetCover(u32),
     /// Use this image file as the game's cover.
     SetCover(u32, PathBuf),
     Friends,

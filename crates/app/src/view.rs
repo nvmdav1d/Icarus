@@ -2,6 +2,7 @@
 //! Pages live in submodules: library (grid/list), detail (game page), settings (+ downloads),
 //! menu (context menus and popovers).
 mod compat;
+mod covers;
 mod detail;
 mod friends;
 mod home;
@@ -246,6 +247,10 @@ pub struct AppView {
     /// None until loaded; Some(None) when there is no Web API key.
     pub(crate) profile: Option<Option<engine::Profile>>,
     pub(crate) friends: Vec<engine::Friend>,
+    /// Remote images fetched by the engine: url -> file. Use `img(path)`, never `img(url)`.
+    pub(crate) url_images: HashMap<String, PathBuf>,
+    /// SteamGridDB covers per game, once asked for.
+    pub(crate) cover_choices: HashMap<u32, Vec<engine::CoverChoice>>,
     /// False while the Steam connection is down (reconnecting).
     pub(crate) online: bool,
     pub(crate) meta: HashMap<u32, engine::AppMeta>,
@@ -479,6 +484,8 @@ impl AppView {
             notice_ach: false,
             profile: None,
             friends: Vec::new(),
+            url_images: HashMap::new(),
+            cover_choices: HashMap::new(),
             online: true,
             meta: HashMap::new(),
             lib_meta: HashMap::new(),
@@ -638,6 +645,14 @@ impl AppView {
             Event::News { appid, items } => {
                 self.news.insert(appid, items);
                 self.route == Route::Detail(appid)
+            }
+            Event::Images(list) => {
+                self.url_images.extend(list);
+                true
+            }
+            Event::CoverChoices { appid, items } => {
+                self.cover_choices.insert(appid, items);
+                true
             }
             Event::Friends(f) => {
                 self.friends = f;
