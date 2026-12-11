@@ -525,7 +525,7 @@ impl AppView {
             }
             Act::Primary => {
                 if let Some(id) = game {
-                    self.play_or_install(id);
+                    self.play_or_install(id, window, cx);
                 }
             }
             Act::Pause => {

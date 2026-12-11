@@ -11,6 +11,7 @@ mod menu;
 mod palette;
 mod profile;
 mod settings;
+mod setup;
 mod theme_editor;
 
 use crate::field::{FieldEvent, TextField};
@@ -116,6 +117,7 @@ enum Sort {
 enum Route {
     Library(Filter),
     Downloads,
+    Bottles,
     Settings,
     Profile,
     Home,
@@ -245,6 +247,7 @@ pub struct AppView {
     avatar: Option<PathBuf>,
     sgdb_field: Entity<TextField>,
     web_field: Entity<TextField>,
+    wine_field: Entity<TextField>,
     runners: Vec<RunnerInfo>,
     route: Route,
     back: Route,
@@ -272,6 +275,10 @@ pub struct AppView {
     pub(crate) queue: Vec<u32>,
     /// Last WineAction message per game, and whether it finished.
     pub(crate) wine_msg: HashMap<u32, (String, bool)>,
+    pub(crate) bottles: Vec<engine::BottleInfo>,
+    pub(crate) bottles_loading: bool,
+    pub(crate) bottle_status: Option<String>,
+    pub(crate) setup_step: Option<u8>,
     menu: Option<MenuState>,
     coll_edit: Option<CollEdit>,
     coll_field: Entity<TextField>,
@@ -325,6 +332,7 @@ impl AppView {
         let args = cx.new(|cx| TextField::new(cx, "None", false));
         let sgdb_field = cx.new(|cx| TextField::new(cx, "Paste API key", true));
         let web_field = cx.new(|cx| TextField::new(cx, "Paste API key", true));
+        let wine_field = cx.new(|cx| TextField::new(cx, "/opt/homebrew/bin/wine", false));
         let coll_field = cx.new(|cx| TextField::new(cx, "Collection name", false));
         let rename_field = cx.new(|cx| TextField::new(cx, "Game name", false));
         let palette_field = Self::new_palette_field(cx);
@@ -499,6 +507,7 @@ impl AppView {
             avatar: None,
             sgdb_field,
             web_field,
+            wine_field,
             runners: Vec::new(),
             route: Route::Home,
             back: Route::Home,
@@ -518,6 +527,10 @@ impl AppView {
             updates: HashSet::new(),
             queue: Vec::new(),
             wine_msg: HashMap::new(),
+            bottles: Vec::new(),
+            bottles_loading: false,
+            bottle_status: None,
+            setup_step: None,
             menu: None,
             coll_edit: None,
             coll_field,
@@ -625,7 +638,7 @@ impl AppView {
                         .is_some_and(|c| c.ids.contains(&appid)),
                     Route::Detail(id) => id == appid,
                     Route::Downloads => true,
-                    Route::Settings | Route::Profile | Route::Friends => false,
+                    Route::Bottles | Route::Settings | Route::Profile | Route::Friends => false,
                     Route::Home => true,
                 }
             }
@@ -666,6 +679,13 @@ impl AppView {
                 web_key,
             } => {
                 cx.set_global(crate::theme::ThemeChoice(prefs.theme.clone()));
+                if !prefs.setup_done && self.setup_step.is_none() {
+                    self.setup_step = Some(0);
+                }
+                if self.wine_field.read(cx).value().is_empty() && !prefs.custom_wine.is_empty() {
+                    let path = prefs.custom_wine.clone();
+                    self.wine_field.update(cx, |f, cx| f.set(&path, cx));
+                }
                 self.prefs = prefs;
                 self.sgdb_key_set = sgdb_key;
                 self.web_key_set = web_key;
@@ -743,6 +763,15 @@ impl AppView {
             Event::Profile(p) => {
                 self.profile = Some(p);
                 self.route == Route::Profile
+            }
+            Event::Bottles(list) => {
+                self.bottles = list;
+                self.bottles_loading = false;
+                self.route == Route::Bottles
+            }
+            Event::BottleRemoved { message, .. } => {
+                self.bottle_status = Some(message);
+                self.route == Route::Bottles
             }
             Event::Avatar(p) => {
                 self.avatar = Some(p);
@@ -967,6 +996,11 @@ impl AppView {
         self.menu = None;
         self.route = route;
         self.back = route;
+        if route == Route::Bottles {
+            self.bottles_loading = true;
+            self.bottle_status = None;
+            self.engine.send(Command::ListBottles);
+        }
         cx.notify();
     }
 
@@ -992,15 +1026,54 @@ impl AppView {
         self.by_id.get(&id).and_then(|&i| self.games.get(i))
     }
 
+    pub(crate) fn start_install(&mut self, id: u32, window: &mut Window, cx: &mut Context<Self>) {
+        let plats = self.plats.get(&id).copied().unwrap_or(0);
+        let both =
+            !engine::is_local(id) && plats & engine::OS_MAC != 0 && plats & engine::OS_WINDOWS != 0;
+        if matches!(self.state(id), InstallState::NotInstalled)
+            && self.queue_pos(id).is_none()
+            && both
+        {
+            let name = self.name_of(id);
+            let answer = window.prompt(
+                PromptLevel::Info,
+                &format!("Choose a build for {name}"),
+                Some("This game has both Mac and Windows versions. Which one do you want to download?"),
+                &["Mac", "Windows", "Cancel"],
+                cx,
+            );
+            cx.spawn(async move |this, cx| {
+                let Ok(choice) = answer.await else { return };
+                if choice > 1 {
+                    return;
+                }
+                let _ = this.update(cx, |this, cx| {
+                    let mut s = this.settings.get(&id).cloned().unwrap_or_default();
+                    s.build = if choice == 0 {
+                        engine::Build::Mac
+                    } else {
+                        engine::Build::Windows
+                    };
+                    this.save_settings(id, s);
+                    this.engine.send(Command::Install(id));
+                    cx.notify();
+                });
+            })
+            .detach();
+        } else {
+            self.engine.send(Command::Install(id));
+        }
+    }
+
     /// Primary verb for a game right now: play, install/resume, or nothing.
-    fn play_or_install(&mut self, id: u32) {
+    fn play_or_install(&mut self, id: u32, window: &mut Window, cx: &mut Context<Self>) {
         if self.runs.contains_key(&id) && !matches!(self.runs.get(&id), Some(RunState::Stopped)) {
             return;
         }
         match self.state(id) {
             InstallState::Installed { .. } => self.engine.send(Command::Play(id)),
             InstallState::NotInstalled | InstallState::Paused { .. } | InstallState::Failed(_) => {
-                self.engine.send(Command::Install(id))
+                self.start_install(id, window, cx)
             }
             _ => {}
         }
@@ -1111,6 +1184,7 @@ impl AppView {
         match self.back {
             Route::Library(f) => self.filter_title(f),
             Route::Downloads => "Downloads".into(),
+            Route::Bottles => "Bottles".into(),
             Route::Settings => "Settings".into(),
             Route::Profile => "Profile".into(),
             Route::Home => "Home".into(),
@@ -1201,7 +1275,7 @@ impl AppView {
         match self.route {
             Route::Detail(id) => match k {
                 "escape" => self.go_back(),
-                "enter" | "space" => self.play_or_install(id),
+                "enter" | "space" => self.play_or_install(id, window, cx),
                 _ => return,
             },
             Route::Library(_) => {
@@ -1270,7 +1344,7 @@ impl AppView {
                     }
                     ("space", Some(i)) => {
                         let id = appid_at(self, i);
-                        self.play_or_install(id);
+                        self.play_or_install(id, window, cx);
                         cx.stop_propagation();
                         return;
                     }
@@ -1298,9 +1372,12 @@ impl AppView {
                 self.grid_scroll
                     .scroll_to_item(next / cols, ScrollStrategy::Top);
             }
-            Route::Downloads | Route::Settings | Route::Profile | Route::Home | Route::Friends => {
-                return
-            }
+            Route::Downloads
+            | Route::Bottles
+            | Route::Settings
+            | Route::Profile
+            | Route::Home
+            | Route::Friends => return,
         }
         cx.stop_propagation();
         cx.notify();
@@ -1571,6 +1648,7 @@ impl AppView {
             let route = match self.route {
                 Route::Library(_) => "library",
                 Route::Downloads => "downloads",
+                Route::Bottles => "bottles",
                 Route::Settings => "settings",
                 Route::Profile => "profile",
                 Route::Home => "home",
@@ -1636,17 +1714,19 @@ impl gpui::Render for AppView {
             window.focus(&self.focus);
         }
         self.recount();
-        let body = if !signed_in && !matches!(self.session, Session::Connecting) {
+        let body = if self.setup_step.is_some() {
+            self.setup_view(&t, cx)
+        } else if !signed_in && !matches!(self.session, Session::Connecting) {
             self.login_view(&t, cx)
         } else {
             self.shell(&t, window, cx)
         };
-        let overlay = if signed_in {
+        let overlay = if signed_in && self.setup_step.is_none() {
             self.menu_overlay(&t, cx)
         } else {
             None
         };
-        let covers = if signed_in {
+        let covers = if signed_in && self.setup_step.is_none() {
             self.cover_overlay(&t, cx)
         } else {
             None
@@ -1858,6 +1938,15 @@ impl AppView {
                 b.on_click(cx.listener(|this, _, _, cx| this.sign_in(cx)))
             });
         }
+        let form = div()
+            .w(px(368.))
+            .bg(t.card)
+            .border_1()
+            .border_color(t.line)
+            .rounded(px(R_LG + 4.0))
+            .shadow_lg()
+            .p(px(S6))
+            .child(form);
         div()
             .size_full()
             .bg(t.content)
@@ -1870,7 +1959,7 @@ impl AppView {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .pb(px(S6 * 2.0))
+                    .pb(px(S6))
                     .child(form),
             )
             .into_any_element()
@@ -1883,6 +1972,7 @@ impl AppView {
         let main = match self.route {
             Route::Library(f) => self.library_view(f, t, window, cx),
             Route::Downloads => self.downloads_view(t, cx),
+            Route::Bottles => self.bottles_view(t, cx),
             Route::Settings => self.settings_view(t, cx),
             Route::Profile => self.profile_view(t, cx),
             Route::Home => self.home_view(t, cx),
@@ -1893,6 +1983,7 @@ impl AppView {
         let key: u64 = match self.route {
             Route::Library(_) => 1,
             Route::Downloads => 2,
+            Route::Bottles => 7,
             Route::Settings => 3,
             Route::Profile => 4,
             Route::Home => 5,
@@ -2374,6 +2465,16 @@ impl AppView {
                         "Downloads",
                         Some(dl),
                         Route::Downloads,
+                        None,
+                        t,
+                        cx,
+                    ))
+                    .child(self.nav_item(
+                        "nav-bottles",
+                        "wine",
+                        "Bottles",
+                        None,
+                        Route::Bottles,
                         None,
                         t,
                         cx,

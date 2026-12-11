@@ -241,6 +241,22 @@ fn parse_store(json: &[u8], appid: u32) -> Option<AppMeta> {
         .strip_prefix("Minimum:")
         .map(|r| r.trim_start().to_string())
         .unwrap_or(req);
+    let mut drm = Vec::new();
+    for (key, prefix) in [
+        ("drm_notice", "Incorporates 3rd-party DRM:"),
+        ("ext_user_account_notice", "Requires 3rd-party account:"),
+    ] {
+        let raw = strip_html(s(key));
+        if !raw.is_empty() {
+            let clean = raw
+                .strip_prefix(prefix)
+                .map(|r| r.trim().to_string())
+                .unwrap_or(raw);
+            if !clean.is_empty() && !drm.iter().any(|x: &String| x.eq_ignore_ascii_case(&clean)) {
+                drm.push(clean);
+            }
+        }
+    }
     Some(AppMeta {
         description,
         developer: strs(d.get("developers")).join(", "),
@@ -283,6 +299,7 @@ fn parse_store(json: &[u8], appid: u32) -> Option<AppMeta> {
             .and_then(|n| u32::try_from(n).ok())
             .unwrap_or(0),
         requirements,
+        drm,
     })
 }
 
@@ -367,6 +384,116 @@ pub async fn app_meta(http: &reqwest::Client, conn: Option<&Connection>, appid: 
     match pics {
         Some(p) => merge(m, &p, &tags),
         None => m,
+    }
+}
+
+/// Read PE section names from the header (first 4 KB) of an executable without loading the file.
+fn pe_sections(path: &Path) -> Vec<String> {
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(path) else {
+        return Vec::new();
+    };
+    let mut buf = [0u8; 4096];
+    let Ok(n) = f.read(&mut buf) else {
+        return Vec::new();
+    };
+    let b = &buf[..n];
+    if b.get(0..2) != Some(b"MZ") {
+        return Vec::new();
+    }
+    let Some(pe_bytes) = b.get(0x3c..0x40).and_then(|s| s.try_into().ok()) else {
+        return Vec::new();
+    };
+    let pe = u32::from_le_bytes(pe_bytes) as usize;
+    if b.get(pe..pe + 4) != Some(b"PE\0\0") {
+        return Vec::new();
+    }
+    let Some(nsec_bytes) = b.get(pe + 6..pe + 8).and_then(|s| s.try_into().ok()) else {
+        return Vec::new();
+    };
+    let Some(opt_bytes) = b.get(pe + 20..pe + 22).and_then(|s| s.try_into().ok()) else {
+        return Vec::new();
+    };
+    let nsec = (u16::from_le_bytes(nsec_bytes) as usize).min(32);
+    let table = pe + 24 + u16::from_le_bytes(opt_bytes) as usize;
+    let mut out = Vec::new();
+    for i in 0..nsec {
+        let off = table + i * 40;
+        let Some(raw) = b.get(off..off + 8) else {
+            break;
+        };
+        let end = raw.iter().position(|&c| c == 0).unwrap_or(8);
+        if let Ok(name) = std::str::from_utf8(&raw[..end]) {
+            out.push(name.to_string());
+        }
+    }
+    out
+}
+
+fn push_drm(out: &mut Vec<String>, label: &str) {
+    let low = label.to_ascii_lowercase();
+    if !out.iter().any(|x| {
+        let xl = x.to_ascii_lowercase();
+        xl == low || xl.contains(&low) || low.contains(&xl)
+    }) {
+        out.push(label.to_string());
+    }
+}
+
+/// Inspect an installed game folder (PE section headers + known DLL/folder names) for DRM and
+/// anti-cheat. Fast (~1 ms) and non-invasive.
+pub fn detect_local_drm(dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut stack = vec![(dir.to_path_buf(), 0usize)];
+    let mut exes = 0usize;
+    while let Some((cur, depth)) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&cur) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_ascii_lowercase();
+            if p.is_dir() {
+                if name == "easyanticheat" {
+                    push_drm(&mut out, "Easy Anti-Cheat");
+                } else if name == "battleye" {
+                    push_drm(&mut out, "BattlEye");
+                } else if depth < 2 && name != ".steamac" {
+                    stack.push((p, depth + 1));
+                }
+                continue;
+            }
+            if matches!(
+                name.as_str(),
+                "steam_api.dll" | "steam_api64.dll" | "libsteam_api.dylib"
+            ) {
+                push_drm(&mut out, "Steamworks");
+            } else if name == "dbdata.dll" || (name.starts_with("denuvo") && name.ends_with(".dll"))
+            {
+                push_drm(&mut out, "Denuvo");
+            } else if name.starts_with("easyanticheat") && name.ends_with(".dll") {
+                push_drm(&mut out, "Easy Anti-Cheat");
+            } else if name.starts_with("beclient") && name.ends_with(".dll") {
+                push_drm(&mut out, "BattlEye");
+            } else if name.ends_with(".exe") && exes < 16 {
+                exes += 1;
+                for sec in pe_sections(&p) {
+                    match sec.as_str() {
+                        ".bind" => push_drm(&mut out, "SteamStub"),
+                        ".arch" | ".denuvo" => push_drm(&mut out, "Denuvo"),
+                        ".vmp0" | ".vmp1" => push_drm(&mut out, "VMProtect"),
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn merge_drm(dst: &mut Vec<String>, extra: Vec<String>) {
+    for item in extra {
+        push_drm(dst, &item);
     }
 }
 
@@ -562,5 +689,27 @@ mod tests {
                 released: 5
             }
         );
+    }
+
+    #[test]
+    fn detects_local_drm_files_and_pe_sections() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("steam_api64.dll"), b"").unwrap();
+        std::fs::create_dir(dir.path().join("EasyAntiCheat")).unwrap();
+        // Minimal PE with a `.bind` section (SteamStub).
+        let mut pe = vec![0u8; 512];
+        pe[0..2].copy_from_slice(b"MZ");
+        pe[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        pe[0x80..0x84].copy_from_slice(b"PE\0\0");
+        pe[0x86..0x88].copy_from_slice(&1u16.to_le_bytes()); // 1 section
+        pe[0x94..0x96].copy_from_slice(&0x20u16.to_le_bytes()); // opt header size
+        let sec = 0x80 + 24 + 0x20;
+        pe[sec..sec + 5].copy_from_slice(b".bind");
+        std::fs::write(dir.path().join("game.exe"), &pe).unwrap();
+
+        let drm = detect_local_drm(dir.path());
+        assert!(drm.contains(&"Steamworks".to_string()));
+        assert!(drm.contains(&"Easy Anti-Cheat".to_string()));
+        assert!(drm.contains(&"SteamStub".to_string()));
     }
 }

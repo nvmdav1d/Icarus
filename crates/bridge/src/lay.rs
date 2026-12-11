@@ -94,7 +94,20 @@ pub fn get() -> &'static [Iface] {
         if !READY {
             let loaded = crate::util::read_file(b"C:\\steamac_layout.bin\0").and_then(|b| from_file(&b));
             let from_game = loaded.is_some();
-            *core::ptr::addr_of_mut!(LAYOUT) = loaded.unwrap_or_else(from_static);
+            let mut list = loaded.unwrap_or_else(from_static);
+            if !list.iter().any(|f| f.name == "ISteamAppTicket") {
+                list.push(Iface {
+                    name: String::from("ISteamAppTicket"),
+                    slots: 1,
+                    methods: alloc::vec![Method {
+                        slot: 0,
+                        words: 7,
+                        sret: false,
+                        name: String::from("GetAppOwnershipTicketData"),
+                    }],
+                });
+            }
+            *core::ptr::addr_of_mut!(LAYOUT) = list;
             READY = true;
             crate::log::Line::new().s(if from_game { "layout: from the game's own steam_api" } else { "layout: built-in (no layout file)" }).emit();
         }

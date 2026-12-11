@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GameSettings {
-    /// Runner id ("crossover", "notproton", ...). None = first one found.
+    /// Runner id ("crossover", "gptk", ...). None = first one found.
     pub runner: Option<String>,
     pub graphics: Graphics,
     pub env: BTreeMap<String, String>,

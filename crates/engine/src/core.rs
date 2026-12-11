@@ -48,7 +48,7 @@ struct Core {
     ev: async_channel::Sender<Event>,
     support: PathBuf,
     cfg: Config,
-    runners: Vec<Arc<dyn Runner>>,
+    runners: Mutex<Vec<Arc<dyn Runner>>>,
     http: reqwest::Client,
     /// Keeps the Mac awake while downloads run.
     awake: Arc<Awake>,
@@ -83,6 +83,12 @@ pub async fn run(mut rx: UnboundedReceiver<Command>, ev: async_channel::Sender<E
         .as_ref()
         .and_then(|l| l.local_addr().ok())
         .map_or(0, |a| a.port());
+    let prefs: Prefs = std::fs::read(support.join("prefs.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let custom = (!prefs.custom_wine.trim().is_empty())
+        .then(|| std::path::Path::new(prefs.custom_wine.trim()));
     let core = Arc::new(Core {
         social: crate::social::Social::new(ev.clone()),
         link_port,
@@ -92,10 +98,12 @@ pub async fn run(mut rx: UnboundedReceiver<Command>, ev: async_channel::Sender<E
         queue: Mutex::new(crate::queue::Queue::load(&support)),
         latest: Mutex::new(HashMap::new()),
         cfg: store::load_config(&support),
-        runners: runner::detect::detect_all()
-            .into_iter()
-            .map(Arc::from)
-            .collect(),
+        runners: Mutex::new(
+            runner::detect::detect_with_custom(custom)
+                .into_iter()
+                .map(Arc::from)
+                .collect(),
+        ),
         sh: Mutex::new(Shared {
             installs: store::load_installs(&support),
             ..Default::default()
@@ -108,12 +116,7 @@ pub async fn run(mut rx: UnboundedReceiver<Command>, ev: async_channel::Sender<E
             .unwrap_or_default(),
         awake: Awake::new(),
         last_install: Arc::default(),
-        prefs: Mutex::new(
-            std::fs::read(store::support().join("prefs.json"))
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-                .unwrap_or_default(),
-        ),
+        prefs: Mutex::new(prefs),
         sgdb_key: Mutex::new(steam::load_secret(web::SGDB_KEY).ok().flatten()),
         web_key: Mutex::new(steam::load_secret(web::WEB_KEY).ok().flatten()),
     });
@@ -168,16 +171,44 @@ impl Core {
         });
     }
 
+    fn emit_runners(&self) {
+        let list = lock(&self.runners)
+            .iter()
+            .map(|r| RunnerInfo {
+                id: r.id().into(),
+                name: r.name().into(),
+            })
+            .collect();
+        self.emit(Event::Runners(list));
+    }
+
+    fn refresh_runners(&self, custom_wine: &str) {
+        let custom =
+            (!custom_wine.trim().is_empty()).then(|| std::path::Path::new(custom_wine.trim()));
+        let new_list: Vec<Arc<dyn Runner>> = runner::detect::detect_with_custom(custom)
+            .into_iter()
+            .map(Arc::from)
+            .collect();
+        *lock(&self.runners) = new_list;
+        self.emit_runners();
+    }
+
+    fn pick_runner(&self, preferred: Option<&str>) -> Option<Arc<dyn Runner>> {
+        let runners = lock(&self.runners);
+        let fallback = lock(&self.prefs).default_runner.clone();
+        preferred
+            .and_then(|id| runners.iter().find(|r| r.id() == id))
+            .or_else(|| {
+                fallback
+                    .as_deref()
+                    .and_then(|id| runners.iter().find(|r| r.id() == id))
+            })
+            .or_else(|| runners.first())
+            .cloned()
+    }
+
     fn startup(self: Arc<Self>) {
-        self.emit(Event::Runners(
-            self.runners
-                .iter()
-                .map(|r| RunnerInfo {
-                    id: r.id().into(),
-                    name: r.name().into(),
-                })
-                .collect(),
-        ));
+        self.emit_runners();
         for (&appid, rec) in &lock(&self.sh).installs {
             let state = if rec.complete {
                 InstallState::Installed { size: rec.size }
@@ -349,12 +380,50 @@ impl Core {
                         appid,
                         os: sh.installs.get(&appid).map(|r| r.os),
                         running: sh.running.contains_key(&appid),
-                        runners: self.runners.clone(),
+                        runners: lock(&self.runners).clone(),
                         ev: self.ev.clone(),
                     }
                 };
                 tokio::spawn(crate::wine::run(ctx, action));
             }
+            Command::ListBottles => self.spawn(|c| async move {
+                let root = runner::prefix_dir("");
+                let list =
+                    tokio::task::spawn_blocking(move || crate::wine::list_bottles_in(&root))
+                        .await
+                        .unwrap_or_default();
+                c.emit(Event::Bottles(list));
+                Ok(())
+            }),
+            Command::OpenBottle(name) => self.spawn(|c| async move {
+                if let Err(e) = crate::wine::open_bottle(&name).await {
+                    c.notice(e.to_string());
+                }
+                Ok(())
+            }),
+            Command::RemoveBottle(name) => self.spawn(|c| async move {
+                let appid = name.strip_prefix("app").and_then(|s| s.parse::<u32>().ok());
+                let running = appid.is_some_and(|id| lock(&c.sh).running.contains_key(&id));
+                let runners = lock(&c.runners).clone();
+                let n = name.clone();
+                let res = tokio::task::spawn_blocking(move || {
+                    crate::wine::remove_bottle(&n, &runners, running)
+                })
+                .await
+                .map_err(|e| crate::Error::Other(e.to_string()))?;
+                let message = match res {
+                    Ok(m) => m,
+                    Err(e) => e.to_string(),
+                };
+                c.emit(Event::BottleRemoved { name, message });
+                let root = runner::prefix_dir("");
+                let list =
+                    tokio::task::spawn_blocking(move || crate::wine::list_bottles_in(&root))
+                        .await
+                        .unwrap_or_default();
+                c.emit(Event::Bottles(list));
+                Ok(())
+            }),
             Command::AddLocalGame(path) => self.spawn(|c| async move { c.add_local(path).await }),
             // Steam-only lookups mean nothing for a game added from disk.
             Command::Hero(id) | Command::Achievements(id) | Command::News(id)
@@ -448,7 +517,18 @@ impl Core {
             Command::Meta(id) if crate::is_local(id) => {}
             Command::Meta(id) => self.spawn(|c| async move {
                 let conn = c.conn().ok();
-                let meta = crate::meta::app_meta(&c.http, conn.as_ref(), id).await;
+                let mut meta = crate::meta::app_meta(&c.http, conn.as_ref(), id).await;
+                let dir = lock(&c.sh)
+                    .installs
+                    .get(&id)
+                    .filter(|r| r.complete)
+                    .map(|r| r.dir.clone());
+                if let Some(dir) = dir {
+                    let local = tokio::task::spawn_blocking(move || crate::meta::detect_local_drm(&dir))
+                        .await
+                        .unwrap_or_default();
+                    crate::meta::merge_drm(&mut meta.drm, local);
+                }
                 c.emit(Event::Meta { appid: id, meta });
                 Ok(())
             }),
@@ -518,9 +598,19 @@ impl Core {
             Command::SetPrefs(p) => self.spawn(|c| async move {
                 let b = serde_json::to_vec_pretty(&p).map_err(|e| Error::Other(e.to_string()))?;
                 store::write_atomic(&c.support.join("prefs.json"), &b)?;
-                let art_changed = lock(&c.prefs).prefer_steamgriddb != p.prefer_steamgriddb;
+                let (art_changed, wine_changed) = {
+                    let prev = lock(&c.prefs);
+                    (
+                        prev.prefer_steamgriddb != p.prefer_steamgriddb,
+                        prev.custom_wine != p.custom_wine,
+                    )
+                };
+                let custom = p.custom_wine.clone();
                 *lock(&c.prefs) = p;
                 c.emit_prefs();
+                if wine_changed {
+                    c.refresh_runners(&custom);
+                }
                 if art_changed {
                     c.refetch_all_art();
                 }
@@ -1631,6 +1721,36 @@ impl Core {
                     }
                 }
             }
+            link::OP_TICKET => {
+                let target = payload
+                    .get(0..4)
+                    .and_then(|b| b.try_into().ok())
+                    .map(u32::from_le_bytes)
+                    .filter(|&id| id != 0)
+                    .unwrap_or(appid);
+                match steam::ticket::get(&conn, target).await {
+                    Ok(t) => link::encode_ticket(&t),
+                    Err(e) => {
+                        tracing::warn!(error = %e, appid = target, "app ticket get failed");
+                        vec![0]
+                    }
+                }
+            }
+            link::OP_ENCRYPTED_TICKET => {
+                match steam::ticket::request_encrypted(&conn, appid, payload).await {
+                    Ok(bytes) => link::encode_encrypted_ticket(&bytes),
+                    Err(e) => {
+                        tracing::warn!(error = %e, appid, "encrypted app ticket request failed");
+                        let er = match e {
+                            steam::content::Error::Eresult(r) => r,
+                            _ => 2, // k_EResultFail
+                        };
+                        let mut o = vec![0u8];
+                        o.extend(er.to_le_bytes());
+                        o
+                    }
+                }
+            }
             _ => vec![0],
         }
     }
@@ -1787,16 +1907,13 @@ impl Core {
         if rec.os != OS_MAC {
             // Windows saves live in the game's Wine prefix, which must exist before files go in.
             let settings = runner::settings::load(&runner::settings::settings_path(appid))?;
-            let runner = match &settings.runner {
-                Some(id) => self.runners.iter().find(|r| r.id() == id),
-                None => self.runners.first(),
-            }
-            .cloned()
-            .ok_or_else(|| {
-                Error::Other(
-                    "No Wine runner found: the Windows saves live in a Wine prefix.".into(),
-                )
-            })?;
+            let runner = self
+                .pick_runner(settings.runner.as_deref())
+                .ok_or_else(|| {
+                    Error::Other(
+                        "No Wine runner found: the Windows saves live in a Wine prefix.".into(),
+                    )
+                })?;
             let p = prefix.clone();
             tokio::task::spawn_blocking(move || runner.create_prefix(&p))
                 .await
@@ -1915,16 +2032,13 @@ impl Core {
         if rec.os == OS_MAC {
             return self.play_native(appid, &rec, entry, settings).await;
         }
-        let runner = match &settings.runner {
-            Some(id) => self.runners.iter().find(|r| r.id() == id),
-            None => self.runners.first(),
-        }
-        .cloned()
-        .ok_or_else(|| {
-            Error::Other(
-                "No Wine runner found. Install CrossOver, Game Porting Toolkit or Wine.".into(),
-            )
-        })?;
+        let runner = self
+            .pick_runner(settings.runner.as_deref())
+            .ok_or_else(|| {
+                Error::Other(
+                    "No Wine runner found. Install CrossOver, Game Porting Toolkit, Wine, or set a custom Wine path in Settings.".into(),
+                )
+            })?;
 
         self.emit(Event::Run {
             appid,

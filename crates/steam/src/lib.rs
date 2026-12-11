@@ -7,6 +7,7 @@ pub mod family;
 pub mod meta;
 pub mod social;
 pub mod stats;
+pub mod ticket;
 pub use steam_vent;
 
 use keyring::Entry;

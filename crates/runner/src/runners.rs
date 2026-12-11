@@ -9,7 +9,7 @@ fn prefix_name(prefix: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// CrossOver, and anything that ships a CrossOver Wine (NotProton). Needs a "bottle"; we keep
+/// CrossOver Wine runner. Needs a "bottle"; we keep
 /// ours in our own folder through CX_BOTTLE_PATH, so they never show up in CrossOver's list.
 pub struct CrossOverLike {
     id: &'static str,

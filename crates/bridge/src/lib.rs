@@ -82,6 +82,6 @@ pub extern "C" fn Steam_FreeLastCallback(_pipe: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn Steam_GetAPICallResult(_p: i32, _c: i64, _b: *mut c_void, _n: i32, _e: i32, _f: *mut i32) -> i32 {
-    0
+pub unsafe extern "C" fn Steam_GetAPICallResult(_p: i32, c: i64, b: *mut c_void, n: i32, e: i32, f: *mut i32) -> i32 {
+    callbacks::get_call_result(c as u64, b as *mut u8, n, e, core::ptr::null_mut(), f) as i32
 }

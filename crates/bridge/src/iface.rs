@@ -148,6 +148,134 @@ fn canon(n: &str) -> &str {
     }
 }
 
+struct CachedTicket {
+    appid: u32,
+    i_app_id: u32,
+    i_steam_id: u32,
+    i_signature: u32,
+    cb_signature: u32,
+    bytes: alloc::vec::Vec<u8>,
+}
+
+static mut TICKETS: alloc::vec::Vec<CachedTicket> = alloc::vec::Vec::new();
+
+fn read_u32(b: &[u8], off: usize) -> Option<u32> {
+    let s = b.get(off..off + 4)?;
+    Some(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+}
+
+fn fetch_ticket(appid: u32) -> Option<&'static CachedTicket> {
+    unsafe {
+        let list = &mut *core::ptr::addr_of_mut!(TICKETS);
+        if let Some(i) = list.iter().position(|t| t.appid == appid) {
+            return Some(&list[i]);
+        }
+        let reply = crate::net::request(3, &appid.to_le_bytes())?;
+        if reply.first().copied() != Some(1) {
+            return None;
+        }
+        let i_app_id = read_u32(&reply, 1)?;
+        let i_steam_id = read_u32(&reply, 5)?;
+        let i_signature = read_u32(&reply, 9)?;
+        let cb_signature = read_u32(&reply, 13)?;
+        let len = read_u32(&reply, 17)? as usize;
+        let bytes = reply.get(21..21 + len)?.to_vec();
+        list.push(CachedTicket {
+            appid,
+            i_app_id,
+            i_steam_id,
+            i_signature,
+            cb_signature,
+            bytes,
+        });
+        list.last()
+    }
+}
+
+fn get_app_ownership_ticket(
+    n_appid: u32,
+    pv_buf: usize,
+    cb_buf: usize,
+    pi_app: usize,
+    pi_steam: usize,
+    pi_sig: usize,
+    pcb_sig: usize,
+) -> u64 {
+    let Some(t) = fetch_ticket(n_appid) else {
+        return 0;
+    };
+    if pv_buf == 0 || cb_buf < t.bytes.len() {
+        return 0;
+    }
+    unsafe {
+        core::ptr::copy_nonoverlapping(t.bytes.as_ptr(), pv_buf as *mut u8, t.bytes.len());
+        if pi_app != 0 {
+            *(pi_app as *mut u32) = t.i_app_id;
+        }
+        if pi_steam != 0 {
+            *(pi_steam as *mut u32) = t.i_steam_id;
+        }
+        if pi_sig != 0 {
+            *(pi_sig as *mut u32) = t.i_signature;
+        }
+        if pcb_sig != 0 {
+            *(pcb_sig as *mut u32) = t.cb_signature;
+        }
+    }
+    t.bytes.len() as u64
+}
+
+static mut ENCRYPTED_TICKET: alloc::vec::Vec<u8> = alloc::vec::Vec::new();
+
+fn request_encrypted_app_ticket(p_data: usize, cb_data: usize) -> u64 {
+    let userdata = if p_data != 0 && cb_data > 0 && cb_data <= 4096 {
+        unsafe { core::slice::from_raw_parts(p_data as *const u8, cb_data) }
+    } else {
+        &[]
+    };
+    let eresult: i32 = match crate::net::request(4, userdata) {
+        Some(reply) if reply.first().copied() == Some(1) => {
+            if let Some(len) = read_u32(&reply, 1).map(|n| n as usize) {
+                if let Some(bytes) = reply.get(5..5 + len) {
+                    unsafe {
+                        let buf = &mut *core::ptr::addr_of_mut!(ENCRYPTED_TICKET);
+                        buf.clear();
+                        buf.extend_from_slice(bytes);
+                    }
+                    1 // k_EResultOK
+                } else {
+                    2
+                }
+            } else {
+                2
+            }
+        }
+        Some(reply) => read_u32(&reply, 1).map_or(2, |r| r as i32),
+        None => 2,
+    };
+    let call = callbacks::next_call();
+    // EncryptedAppTicketResponse_t { EResult m_eResult } (callback 154)
+    callbacks::push(1, 154, &eresult.to_le_bytes(), call);
+    call
+}
+
+fn get_encrypted_app_ticket(p_ticket: usize, cb_max: usize, pcb_ticket: usize) -> u64 {
+    unsafe {
+        let buf = &*core::ptr::addr_of!(ENCRYPTED_TICKET);
+        if buf.is_empty() {
+            return 0;
+        }
+        if pcb_ticket != 0 {
+            *(pcb_ticket as *mut u32) = buf.len() as u32;
+        }
+        if p_ticket == 0 || cb_max < buf.len() {
+            return 0;
+        }
+        core::ptr::copy_nonoverlapping(buf.as_ptr(), p_ticket as *mut u8, buf.len());
+    }
+    1
+}
+
 pub fn handle(iface: usize, m: Option<&Method>, slot: u16, _this: usize, a: &mut Args) -> u64 {
     let name = m.map_or("?", |m| m.name.as_str());
     let iname = lay::get()[iface].name.as_str();
@@ -203,6 +331,14 @@ pub fn handle(iface: usize, m: Option<&Method>, slot: u16, _this: usize, a: &mut
         ("ISteamUser", "BLoggedOn") => 1,
         ("ISteamUser", "GetSteamID") => s.steamid,
         ("ISteamUser", "GetPlayerSteamLevel") => 1,
+        ("ISteamUser", "RequestEncryptedAppTicket") => {
+            let (p_data, cb_data) = (a.ptr(), a.u32() as usize);
+            request_encrypted_app_ticket(p_data, cb_data)
+        }
+        ("ISteamUser", "GetEncryptedAppTicket") => {
+            let (p_ticket, cb_max, pcb_ticket) = (a.ptr(), a.u32() as usize, a.ptr());
+            get_encrypted_app_ticket(p_ticket, cb_max, pcb_ticket)
+        }
 
         // ---- ISteamUtils ----
         ("ISteamUtils", "GetSecondsSinceAppActive") | ("ISteamUtils", "GetSecondsSinceComputerActive") => seconds_since_start() as u64,
@@ -211,6 +347,18 @@ pub fn handle(iface: usize, m: Option<&Method>, slot: u16, _this: usize, a: &mut
         ("ISteamUtils", "GetIPCountry") => US.as_ptr() as u64,
         ("ISteamUtils", "GetAppID") => s.appid as u64,
         ("ISteamUtils", "GetSteamUILanguage") => s.lang.as_ptr() as u64,
+        ("ISteamUtils", "IsAPICallCompleted") => {
+            let (call, pb_failed) = (a.u64(), a.ptr() as *mut u8);
+            unsafe { callbacks::is_call_completed(call, pb_failed) as u64 }
+        }
+        ("ISteamUtils", "GetAPICallFailureReason") => 0,
+        ("ISteamUtils", "GetAPICallResult") => {
+            let (call, p_cb, cub_cb, expected, pb_failed) =
+                (a.u64(), a.ptr() as *mut u8, a.u32() as i32, a.u32() as i32, a.ptr() as *mut u8);
+            unsafe {
+                callbacks::get_call_result(call, p_cb, cub_cb, expected, pb_failed, core::ptr::null_mut()) as u64
+            }
+        }
 
         // ---- ISteamApps ----
         ("ISteamApps", "BIsSubscribed") | ("ISteamApps", "BIsSubscribedApp") | ("ISteamApps", "BIsAppInstalled") => 1,
@@ -218,6 +366,20 @@ pub fn handle(iface: usize, m: Option<&Method>, slot: u16, _this: usize, a: &mut
         ("ISteamApps", "GetAvailableGameLanguages") => s.lang.as_ptr() as u64,
         ("ISteamApps", "GetAppOwner") => s.steamid,
         ("ISteamApps", "GetAppBuildId") => 1,
+
+        // ---- ISteamAppTicket ----
+        ("ISteamAppTicket", "GetAppOwnershipTicketData") => {
+            let (n_appid, pv_buf, cb_buf, pi_app, pi_steam, pi_sig, pcb_sig) = (
+                a.u32(),
+                a.ptr(),
+                a.u32() as usize,
+                a.ptr(),
+                a.ptr(),
+                a.ptr(),
+                a.ptr(),
+            );
+            get_app_ownership_ticket(n_appid, pv_buf, cb_buf, pi_app, pi_steam, pi_sig, pcb_sig)
+        }
 
         // ---- ISteamController (Steam Input): initialises, but no controllers ----
         ("ISteamController", "Init") | ("ISteamController", "Shutdown") => 1,

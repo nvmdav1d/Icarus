@@ -294,6 +294,7 @@ impl AppView {
             Some("\u{2318}2"),
             Route::Downloads,
         ));
+        v.push(page("Bottles", "wine", None, Route::Bottles));
         v.push(page("Settings", "gear", Some("\u{2318},"), Route::Settings));
         v.push(page(
             "Friends",
@@ -418,7 +419,7 @@ impl AppView {
         self.palette = None;
         window.focus(&self.focus);
         match act {
-            Act::Game(id) if secondary => self.play_or_install(id),
+            Act::Game(id) if secondary => self.play_or_install(id, window, cx),
             Act::Game(id) => {
                 self.open(id, cx);
                 window.focus(&self.focus);

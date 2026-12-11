@@ -101,10 +101,15 @@ impl AppView {
         let stats = Some(self.stats_widget(id, playtime_min, last_played, t));
         let install = Some(self.install_widget(id, &state, &run, t, cx));
         let achs = (!local).then(|| self.achievements_widget(id, t, cx));
-        let deck = if loading {
-            Some(skeleton_card("controller", "Steam Deck & Reviews", 2, t))
+        let compat = if loading {
+            Some(skeleton_card(
+                "check-circle",
+                "Compatibility & Reviews",
+                2,
+                t,
+            ))
         } else {
-            meta.map(|m| deck_widget(m, t))
+            meta.map(|m| compat_reviews_widget(m, t))
         };
         let about = if loading {
             Some(skeleton_card("info", "About", 4, t))
@@ -142,13 +147,13 @@ impl AppView {
                 .gap(px(S4))
                 .child(col(vec![stats, achs, about, shots]).flex_1().min_w(px(0.)))
                 .child(
-                    col(vec![install, deck, dlc, news, req])
+                    col(vec![install, compat, dlc, news, req])
                         .w(px(SIDE_W))
                         .flex_none(),
                 )
         } else {
             col(vec![
-                stats, install, achs, deck, about, shots, dlc, news, req,
+                stats, install, achs, compat, about, shots, dlc, news, req,
             ])
             .w_full()
         };
@@ -261,6 +266,22 @@ impl AppView {
         let installed = matches!(state, InstallState::Installed { .. });
         let has_update = installed && self.updates.contains(&id);
         let queued = self.queue.iter().position(|&q| q == id);
+        let plats = self.plats.get(&id).copied().unwrap_or(0);
+        let both_builds =
+            !engine::is_local(id) && plats & engine::OS_MAC != 0 && plats & engine::OS_WINDOWS != 0;
+        let want_mac = self
+            .settings
+            .get(&id)
+            .is_some_and(|s| s.build == Build::Mac);
+        let install_label = if both_builds {
+            if want_mac {
+                "Install (Mac)"
+            } else {
+                "Install (Windows)"
+            }
+        } else {
+            "Install"
+        };
         let (label, kind, cmd, en): (&str, Kind, Command, bool) = match (state, run) {
             (_, RunState::Running) => ("Stop", Kind::Secondary, Command::Stop(id), true),
             (_, RunState::Starting) => {
@@ -271,7 +292,7 @@ impl AppView {
             }
             (InstallState::Installed { .. }, _) => ("Play", Kind::Primary, Command::Play(id), true),
             (InstallState::NotInstalled, _) => {
-                ("Install", Kind::Primary, Command::Install(id), true)
+                (install_label, Kind::Primary, Command::Install(id), true)
             }
             (InstallState::Failed(_), _) => {
                 ("Try Again", Kind::Primary, Command::Install(id), true)
@@ -294,8 +315,14 @@ impl AppView {
             .min_w(px(128.))
             .text_size(px(T_LEAD));
         if en {
-            let eng = self.engine.clone();
-            primary = primary.on_click(move |_, _, _| eng.send(cmd.clone()));
+            if matches!(cmd, Command::Install(_)) {
+                primary = primary.on_click(cx.listener(move |this, _, window, cx| {
+                    this.start_install(id, window, cx);
+                }));
+            } else {
+                let eng = self.engine.clone();
+                primary = primary.on_click(move |_, _, _| eng.send(cmd.clone()));
+            }
         }
 
         // Status: one line of state, one line of detail (or the download bar).
@@ -607,9 +634,24 @@ impl AppView {
                 t,
             )),
             None if !local => {
-                let p = self.platforms_text(id);
-                if !p.is_empty() {
-                    rows.push(kv("Available", text(p, t.text2), t));
+                let p = self.plats.get(&id).copied().unwrap_or(0);
+                let has_mac = p & engine::OS_MAC != 0;
+                let has_win = p & engine::OS_WINDOWS != 0;
+                if has_mac && has_win {
+                    let want_mac = self
+                        .settings
+                        .get(&id)
+                        .is_some_and(|s| s.build == Build::Mac);
+                    rows.push(kv(
+                        "Build",
+                        self.build_picker(id, "inst-build", want_mac, true, t, cx),
+                        t,
+                    ));
+                } else {
+                    let txt = self.platforms_text(id);
+                    if !txt.is_empty() {
+                        rows.push(kv("Available", text(txt, t.text2), t));
+                    }
                 }
             }
             None => {}
@@ -898,6 +940,27 @@ impl AppView {
         if !m.genres.is_empty() {
             facts.push(kv("Genres", value(m.genres.join(", ")), t));
         }
+        if !m.drm.is_empty() {
+            let drm_badges = div()
+                .flex()
+                .flex_wrap()
+                .gap(px(S1))
+                .children(m.drm.iter().map(|d| {
+                    let low = d.to_ascii_lowercase();
+                    let tone = if low.contains("denuvo")
+                        || low.contains("anti-cheat")
+                        || low.contains("battleye")
+                        || low.contains("vmprotect")
+                    {
+                        Tone::Warn
+                    } else {
+                        Tone::Neutral
+                    };
+                    badge(d, tone, t)
+                }))
+                .into_any_element();
+            facts.push(kv("DRM", drm_badges, t));
+        }
         if facts.is_empty() && m.description.is_empty() {
             card = card.child(empty_line("No store details for this game", t));
         }
@@ -1087,33 +1150,19 @@ impl AppView {
             .into_any_element()
     }
 
-    /// Settings for this game: build, compatibility layer, graphics, launch options and the
-    /// Wine tools. Click handlers read the current settings when clicked, so nothing is
-    /// cloned per frame.
-    fn settings_widget(
-        &mut self,
+    /// Segmented `Windows | Mac` build picker shared by the Install and Game Settings cards.
+    fn build_picker(
+        &self,
         id: u32,
-        run: &RunState,
+        el_prefix: &'static str,
+        want_mac: bool,
+        has_mac: bool,
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let installed = matches!(self.state(id), InstallState::Installed { .. });
-        let default = GameSettings::default();
-        let settings = self.settings.get(&id).unwrap_or(&default);
-        let local = engine::is_local(id);
-        // A game added from disk is whatever file was picked; its build cannot change.
-        let want_mac = if local {
-            self.installed_build.get(&id) == Some(&engine::OS_MAC)
-        } else {
-            settings.build == Build::Mac
-        };
-        let has_mac = self.plats.get(&id).is_some_and(|p| p & engine::OS_MAC != 0);
-        let value = |s: &str| div().text_color(t.text2).child(s.to_string());
-
-        // Build picker: Windows / Mac. Auto counts as Windows.
         let seg = |i: usize, label: &'static str, sel: bool, en: bool| {
             div()
-                .id(("opt-build", i))
+                .id((el_prefix, i))
                 .h(px(H_CONTROL - 6.))
                 .px(px(S3))
                 .rounded(px(R_SM + 1.0))
@@ -1152,6 +1201,31 @@ impl AppView {
                 cx.notify();
             }));
         }
+        segmented_box(vec![win_seg, mac_seg], t).into_any_element()
+    }
+
+    /// Settings for this game: build, compatibility layer, graphics, launch options and the
+    /// Wine tools. Click handlers read the current settings when clicked, so nothing is
+    /// cloned per frame.
+    fn settings_widget(
+        &mut self,
+        id: u32,
+        run: &RunState,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let installed = matches!(self.state(id), InstallState::Installed { .. });
+        let default = GameSettings::default();
+        let settings = self.settings.get(&id).unwrap_or(&default);
+        let local = engine::is_local(id);
+        // A game added from disk is whatever file was picked; its build cannot change.
+        let want_mac = if local {
+            self.installed_build.get(&id) == Some(&engine::OS_MAC)
+        } else {
+            settings.build == Build::Mac
+        };
+        let has_mac = self.plats.get(&id).is_some_and(|p| p & engine::OS_MAC != 0);
+        let value = |s: &str| div().text_color(t.text2).child(s.to_string());
         let installed_os = if installed {
             self.installed_build.get(&id).copied()
         } else {
@@ -1192,7 +1266,7 @@ impl AppView {
                                     }),
                             )
                         })
-                        .child(segmented_box(vec![win_seg, mac_seg], t)),
+                        .child(self.build_picker(id, "opt-build", want_mac, has_mac, t, cx)),
                     t,
                 )
                 .into_any_element(),
@@ -1399,7 +1473,7 @@ fn pct(done: u64, total: u64) -> String {
 }
 
 /// Label on the left, value on the right, inside a widget.
-fn kv(label: &str, value: AnyElement, t: &Theme) -> AnyElement {
+pub(super) fn kv(label: &str, value: AnyElement, t: &Theme) -> AnyElement {
     div()
         .min_h(px(H_ROW - S1))
         .px(px(S4))
@@ -1560,14 +1634,8 @@ fn ach_row(a: &AchievementInfo, t: &Theme) -> AnyElement {
         .into_any_element()
 }
 
-/// Steam Deck rating and Metacritic score.
-fn deck_widget(m: &AppMeta, t: &Theme) -> AnyElement {
-    let deck = match m.deck {
-        3 => badge("Verified", Tone::Success, t),
-        2 => badge("Playable", Tone::Warn, t),
-        1 => badge("Unsupported", Tone::Danger, t),
-        _ => badge("Unknown", Tone::Neutral, t),
-    };
+/// Metacritic score and a placeholder for community compatibility/performance reports.
+fn compat_reviews_widget(m: &AppMeta, t: &Theme) -> AnyElement {
     let score = if m.metacritic > 0 {
         let c = match m.metacritic {
             75.. => t.success,
@@ -1591,15 +1659,37 @@ fn deck_widget(m: &AppMeta, t: &Theme) -> AnyElement {
             .child("No score")
             .into_any_element()
     };
-    widget_card("controller", "Steam Deck & Reviews", None, t)
-        .child(lined(
-            vec![
-                kv("Steam Deck", deck.into_any_element(), t),
-                kv("Metacritic", score, t),
-            ],
-            t,
-        ))
-        .child(div().h(px(S2)))
+    let placeholder = div()
+        .px(px(S4))
+        .pt(px(S2))
+        .pb(px(S3))
+        .flex()
+        .flex_col()
+        .gap(px(S1))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_size(px(T_SMALL))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(t.text2)
+                        .child("Community Reports"),
+                )
+                .child(badge("Coming soon", Tone::Neutral, t)),
+        )
+        .child(
+            div()
+                .text_size(px(T_SMALL))
+                .text_color(t.text3)
+                .line_height(gpui::relative(1.4))
+                .child("User-submitted Mac compatibility, launch options, and performance notes will appear here."),
+        );
+    widget_card("check-circle", "Compatibility & Reviews", None, t)
+        .child(lined(vec![kv("Metacritic", score, t)], t))
+        .child(placeholder)
         .into_any_element()
 }
 

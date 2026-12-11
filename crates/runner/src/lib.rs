@@ -72,7 +72,7 @@ pub struct LaunchRequest {
 }
 
 pub trait Runner: Send + Sync {
-    /// "crossover", "notproton", "gptk", "wine" or "custom".
+    /// "crossover", "gptk", "wine" or "custom".
     fn id(&self) -> &str;
     fn name(&self) -> &str;
     fn wine_binary(&self) -> PathBuf;

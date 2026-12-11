@@ -2,10 +2,15 @@
 //! Request:  u32 length | u64 token | u8 op | u32 appid | payload.   Reply: u32 length | bytes.
 //!   op 1: get stats        -> 1, snapshot            (or 0)
 //!   op 2: store stats      payload: crc u32, n u32, n x (id u32, value u32) -> 1, new crc u32 (or 0)
+//!   op 3: app ticket       payload: [appid u32] -> 1, i_app_id u32, i_steam_id u32, i_sig u32, cb_sig u32, len u32, bytes (or 0)
+//!   op 4: encrypted ticket payload: userdata -> 1, len u32, bytes (or 0, eresult i32)
 use steam::stats::{Snapshot, StatKind};
+use steam::ticket::AppTicket;
 
 pub const OP_GET: u8 = 1;
 pub const OP_STORE: u8 = 2;
+pub const OP_TICKET: u8 = 3;
+pub const OP_ENCRYPTED_TICKET: u8 = 4;
 
 pub struct Request<'a> {
     pub token: u64,
@@ -82,6 +87,26 @@ pub fn parse_store(p: &[u8]) -> Option<(u32, Vec<(u32, u32)>)> {
 pub fn encode_store_ok(new_crc: u32) -> Vec<u8> {
     let mut o = vec![1u8];
     o.extend(new_crc.to_le_bytes());
+    o
+}
+
+pub fn encode_ticket(t: &AppTicket) -> Vec<u8> {
+    let mut o = Vec::with_capacity(21 + t.bytes.len());
+    o.push(1);
+    o.extend(t.i_app_id.to_le_bytes());
+    o.extend(t.i_steam_id.to_le_bytes());
+    o.extend(t.i_signature.to_le_bytes());
+    o.extend(t.cb_signature.to_le_bytes());
+    o.extend((t.bytes.len() as u32).to_le_bytes());
+    o.extend(&t.bytes);
+    o
+}
+
+pub fn encode_encrypted_ticket(bytes: &[u8]) -> Vec<u8> {
+    let mut o = Vec::with_capacity(5 + bytes.len());
+    o.push(1);
+    o.extend((bytes.len() as u32).to_le_bytes());
+    o.extend(bytes);
     o
 }
 

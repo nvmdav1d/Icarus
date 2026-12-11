@@ -1,7 +1,7 @@
 //! Wine tools for a game's prefix (`Command::Wine`): runtimes through winetricks, winecfg,
 //! running an installer, opening folders, ending processes, resetting the prefix.
 //! Progress and the final result go out as `Event::Wine`.
-use crate::{Error, Event, WineAction, OS_MAC};
+use crate::{BottleInfo, Error, Event, WineAction, OS_MAC};
 use runner::tools::{self, Moved};
 use runner::Runner;
 use std::path::Path;
@@ -26,6 +26,98 @@ impl Ctx {
             msg: msg.into(),
             done,
         });
+    }
+}
+
+pub(crate) fn list_bottles_in(root: &Path) -> Vec<BottleInfo> {
+    let Ok(rd) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in rd.flatten() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if !ft.is_dir() {
+            continue;
+        }
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let appid = name.strip_prefix("app").and_then(|s| s.parse::<u32>().ok());
+        let size = dir_size(&path);
+        out.push(BottleInfo {
+            name,
+            appid,
+            size,
+            path,
+        });
+    }
+    out.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+/// Sum file sizes inside `root` without following symlinks (Wine `dosdevices/z:` points to `/`).
+fn dir_size(root: &Path) -> u64 {
+    let mut total = 0u64;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in rd.flatten() {
+            let Ok(ft) = entry.file_type() else {
+                continue;
+            };
+            if ft.is_symlink() {
+                continue;
+            }
+            if ft.is_dir() {
+                stack.push(entry.path());
+            } else if ft.is_file() {
+                if let Ok(m) = entry.metadata() {
+                    total = total.saturating_add(m.len());
+                }
+            }
+        }
+    }
+    total
+}
+
+pub(crate) async fn open_bottle(name: &str) -> Result<(), Error> {
+    if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err(other("Invalid bottle name."));
+    }
+    let path = runner::prefix_dir(name);
+    if !path.is_dir() {
+        return Err(other("Bottle folder no longer exists."));
+    }
+    open(&path).await
+}
+
+pub(crate) fn remove_bottle(
+    name: &str,
+    runners: &[Arc<dyn Runner>],
+    running: bool,
+) -> Result<String, Error> {
+    if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err(other("Invalid bottle name."));
+    }
+    if running {
+        return Err(other("Stop the game before removing its bottle."));
+    }
+    let path = runner::prefix_dir(name);
+    if !path.is_dir() {
+        return Ok("Bottle was already removed.".into());
+    }
+    if let Some(r) = runners.first() {
+        tools::kill_all(r.as_ref(), &path);
+    }
+    match tools::move_to_trash(&path)? {
+        Moved::Trash => Ok(format!("Moved {name} to the Trash.")),
+        Moved::Renamed(to) => Ok(format!(
+            "Finder could not move {name} to the Trash, so it was renamed to {}.",
+            to.display()
+        )),
     }
 }
 
@@ -346,5 +438,27 @@ mod tests {
         assert_eq!(got, ["one", "two", "three"]);
         let text = std::fs::read_to_string(&log).unwrap();
         assert!(text.starts_with("--- t ---\n") && text.contains("three"));
+    }
+
+    #[test]
+    fn list_bottles_skips_symlinks_and_sorts_by_size() {
+        let t = tempfile::tempdir().unwrap();
+        let small = t.path().join("app10");
+        let big = t.path().join("app20");
+        std::fs::create_dir_all(small.join("dosdevices")).unwrap();
+        std::fs::create_dir_all(&big).unwrap();
+        std::fs::write(small.join("a.bin"), vec![0u8; 10]).unwrap();
+        std::fs::write(big.join("b.bin"), vec![0u8; 100]).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("/usr", small.join("dosdevices/z:")).unwrap();
+
+        let bottles = list_bottles_in(t.path());
+        assert_eq!(bottles.len(), 2);
+        assert_eq!(bottles[0].name, "app20");
+        assert_eq!(bottles[0].appid, Some(20));
+        assert_eq!(bottles[0].size, 100);
+        assert_eq!(bottles[1].name, "app10");
+        assert_eq!(bottles[1].appid, Some(10));
+        assert_eq!(bottles[1].size, 10);
     }
 }

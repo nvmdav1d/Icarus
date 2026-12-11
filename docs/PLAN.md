@@ -4,7 +4,7 @@ Dec 4, 2026 · @David
 
 ## Overview
 
-We are building an open-source, native macOS Steam client in Rust with a GPUI interface. It logs into Steam, shows the library, downloads the Windows builds of owned games, and launches them through a Wine-based runner the user picks (CrossOver, Apple's Game Porting Toolkit, NotProton or plain Wine). Target: Apple Silicon, macOS 14+.
+We are building an open-source, native macOS Steam client in Rust with a GPUI interface. It logs into Steam, shows the library, downloads the Windows builds of owned games, and launches them through a Wine-based runner the user picks (CrossOver, Apple's Game Porting Toolkit, or plain Wine). Target: Apple Silicon, macOS 14+.
 
 **In scope**
 
@@ -59,7 +59,7 @@ steam-mac/
     ├── engine/         # tokio thread; commands in, events out; ties the crates together
     ├── steam/          # client, auth, pics, licenses
     ├── depot/          # manifest, chunk, queue, install_state
-    └── runner/         # trait, crossover, gptk, notproton, custom, prefix
+    └── runner/         # trait, crossover, gptk, custom, prefix
 ```
 
 App data lives in `~/Library/Application Support/<app>/` (settings, SQLite cache, prefixes) and games install to a user-chosen library folder.
@@ -104,7 +104,7 @@ Six phases, each ending in something you can run. Do them in order; the first pl
 
 ### Phase 3 — Runners (about 1 week)
 
-- [x] `Runner` trait and detection of CrossOver, GPTK, NotProton, custom Wine
+- [x] `Runner` trait and detection of CrossOver, GPTK, custom Wine
 - [x] Create one prefix per game; install base dependencies when needed
 - [x] Launch from the app info launch config (exe, args, working dir)
 - [x] Per-game settings: runner, graphics backend, env vars, args
@@ -150,7 +150,7 @@ Every runner is a Wine build with a different graphics path, so one trait covers
 
 ```rust
 pub trait Runner {
-    fn id(&self) -> &str;                 // "crossover", "gptk", "notproton", "wine"
+    fn id(&self) -> &str;                 // "crossover", "gptk", "wine"
     fn name(&self) -> &str;
     fn detect() -> Option<Self> where Self: Sized;
     fn wine_binary(&self) -> PathBuf;
@@ -164,7 +164,6 @@ pub trait Runner {
 | --- | --- | --- | --- |
 | CrossOver | `/Applications/CrossOver.app` | D3DMetal, DXMT, DXVK | Paid, best compatibility. Has its own "bottles"; we can use plain `WINEPREFIX` folders with its Wine instead |
 | Game Porting Toolkit | Homebrew prefix or a user-chosen folder | D3DMetal | Apple's toolkit; best for DX11/DX12 games |
-| NotProton | `/Applications/NotProton.app` | Unknown | Check how it ships Wine before writing support; fall back to the Custom runner |
 | Custom Wine | User picks a `wine64` / `wine` path | Whatever the build has | Covers Wine-staging, Kegworks builds and anything else |
 
 **Prefixes.** One per game at `~/Library/Application Support/<app>/prefixes/<appid>`, plus one shared `steam` prefix for Phase 4. Create with `wineboot --init`. Set `WINEPREFIX`, `WINEDEBUG=-all` by default, and `WINEESYNC`/`WINEMSYNC` where the runner supports them.
@@ -204,7 +203,6 @@ A download is a chain of eight steps. Copy the flow from DepotDownloader's sourc
 
 **Open questions**
 
-- How does NotProton ship Wine, and can we call it directly?
 - Does `steam-vent` cover every service call the downloader needs, or do we add raw protobuf calls?
 - Which Wine prefix layout works best with CrossOver: our own folders, or its bottles?
 - License: GPL-3.0 or MIT/Apache-2.0?

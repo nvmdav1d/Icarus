@@ -70,6 +70,12 @@ pub struct Prefs {
     pub window: Option<[f32; 4]>,
     /// Shown to friends: 1 online, 3 away, 0 invisible.
     pub persona_state: u8,
+    /// Whether the first-run setup wizard has been completed.
+    pub setup_done: bool,
+    /// Preferred global Wine runner id ("crossover", "gptk", "wine", "custom").
+    pub default_runner: Option<String>,
+    /// Optional path to a custom `wine` / `wine64` binary.
+    pub custom_wine: String,
 }
 
 /// The user's own organisation of the library, kept locally in shelves.json.
@@ -101,6 +107,9 @@ impl Default for Prefs {
             metal_hud: false,
             window: None,
             persona_state: 1,
+            setup_done: false,
+            default_runner: None,
+            custom_wine: String::new(),
         }
     }
 }
@@ -174,6 +183,8 @@ pub struct AppMeta {
     pub metacritic: u32,
     /// Plain text (HTML stripped) minimum Windows requirements.
     pub requirements: String,
+    /// Detected DRM / anti-cheat / 3rd-party account notices (Store API + local files).
+    pub drm: Vec<String>,
 }
 
 /// What the library grid can filter and group on, for every owned app.
@@ -412,8 +423,26 @@ pub enum Event {
     Avatar(PathBuf),
     /// Profile from the Steam Web API (needs the Web API key). None = no key.
     Profile(Option<Profile>),
+    /// All Wine bottles (prefixes) on disk and their sizes.
+    Bottles(Vec<BottleInfo>),
+    /// Result of removing a Wine bottle.
+    BottleRemoved {
+        name: String,
+        message: String,
+    },
     /// Something went wrong that the user should see.
     Notice(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BottleInfo {
+    /// Folder name under `prefixes/`, e.g. `app204450`.
+    pub name: String,
+    /// Parsed AppID when `name` is `app<id>`.
+    pub appid: Option<u32>,
+    /// Disk usage in bytes.
+    pub size: u64,
+    pub path: PathBuf,
 }
 
 #[derive(Debug, Clone)]
@@ -489,6 +518,12 @@ pub enum Command {
     Profile,
     GetSettings(u32),
     SaveSettings(u32, GameSettings),
+    /// Scan Wine bottles under `prefixes/` and report sizes (`Event::Bottles`).
+    ListBottles,
+    /// Open a Wine bottle folder in Finder.
+    OpenBottle(String),
+    /// Move a Wine bottle under `prefixes/<name>` to the Trash (`Event::BottleRemoved`).
+    RemoveBottle(String),
 }
 
 /// Handle for the UI. Cheap to clone.

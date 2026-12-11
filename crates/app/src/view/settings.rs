@@ -493,6 +493,122 @@ impl AppView {
             t,
         ));
 
+        // Wine Runners
+        let mut runner_rows: Vec<AnyElement> = if self.runners.is_empty() {
+            vec![setting_row(
+                "No Wine runners detected",
+                "Install CrossOver, Game Porting Toolkit, Whisky, or Wine — or set a custom binary below",
+                badge("None", Tone::Neutral, t),
+                t,
+            )
+            .into_any_element()]
+        } else {
+            let active_id = p
+                .default_runner
+                .as_deref()
+                .filter(|id| self.runners.iter().any(|r| r.id == *id))
+                .or_else(|| self.runners.first().map(|r| r.id.as_str()));
+            self.runners
+                .iter()
+                .enumerate()
+                .map(|(i, r)| {
+                    let is_def = active_id == Some(r.id.as_str());
+                    let rid = r.id.clone();
+                    let ctrl = if is_def {
+                        badge("Default", Tone::Success, t).into_any_element()
+                    } else {
+                        button(
+                            SharedString::from(format!("def-runner-{i}")),
+                            "Use as Default",
+                            Kind::Secondary,
+                            true,
+                            t,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            let id = rid.clone();
+                            this.set_prefs(|p| p.default_runner = Some(id));
+                            cx.notify();
+                        }))
+                        .into_any_element()
+                    };
+                    setting_row(&r.name, &format!("Runner id: {}", r.id), ctrl, t)
+                        .into_any_element()
+                })
+                .collect()
+        };
+        let wf = self.wine_field.clone();
+        let has_custom = !p.custom_wine.trim().is_empty();
+        let mut custom_ctrl = div()
+            .flex()
+            .items_center()
+            .gap(px(S2))
+            .child(div().w(px(210.)).child(self.wine_field.clone()))
+            .child(
+                button("save-custom-wine", "Save", Kind::Primary, true, t).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        let v = wf.read(cx).value().trim().to_string();
+                        this.set_prefs(|p| p.custom_wine = v);
+                        cx.notify();
+                    },
+                )),
+            );
+        if has_custom {
+            let wf2 = self.wine_field.clone();
+            custom_ctrl = custom_ctrl.child(
+                button("rm-custom-wine", "Clear", Kind::Danger, true, t).on_click(cx.listener(
+                    move |this, _, _, cx| {
+                        wf2.update(cx, |f, cx| f.set("", cx));
+                        this.set_prefs(|p| {
+                            p.custom_wine.clear();
+                            if p.default_runner.as_deref() == Some("custom") {
+                                p.default_runner = None;
+                            }
+                        });
+                        cx.notify();
+                    },
+                )),
+            );
+        }
+        runner_rows.push(
+            setting_row(
+                "Custom Wine binary",
+                "Optional path to any wine or wine64 executable (e.g. Homebrew, WineHQ, GPTK)",
+                custom_ctrl,
+                t,
+            )
+            .into_any_element(),
+        );
+        col.push(group(
+            "Wine Runners",
+            "Per-game runner overrides are available in each game's Settings.",
+            runner_rows,
+            t,
+        ));
+
+        // Setup & Beta
+        col.push(group(
+            "Setup & Beta",
+            "Icarus beta — use Bottles in the sidebar to inspect or reset Wine prefixes.",
+            vec![setting_row(
+                "Setup wizard",
+                "Review detected Wine runners, theme, and gameplay defaults",
+                button(
+                    "run-setup-wizard",
+                    "Open Setup Wizard…",
+                    Kind::Secondary,
+                    true,
+                    t,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.setup_step = Some(0);
+                    cx.notify();
+                })),
+                t,
+            )
+            .into_any_element()],
+            t,
+        ));
+
         div()
             .size_full()
             .flex()
@@ -506,6 +622,165 @@ impl AppView {
                     .pt(px(S2))
                     .pb(px(S6 + 8.0))
                     .child(page_column(col).gap(px(S5))),
+            )
+            .into_any_element()
+    }
+
+    pub(super) fn bottles_view(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        let refresh = button(
+            "bottles-refresh",
+            if self.bottles_loading {
+                "Scanning…"
+            } else {
+                "Refresh"
+            },
+            Kind::Secondary,
+            !self.bottles_loading,
+            t,
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.bottles_loading = true;
+            this.bottle_status = None;
+            this.engine.send(Command::ListBottles);
+            cx.notify();
+        }));
+
+        let total: u64 = self.bottles.iter().map(|b| b.size).sum();
+        let body = if self.bottles.is_empty() {
+            vec![empty_state(
+                "wine",
+                if self.bottles_loading {
+                    "Scanning Wine bottles…"
+                } else {
+                    "No Wine bottles"
+                },
+                "Each Windows game gets its own Wine bottle the first time it launches.",
+                t,
+            )]
+        } else {
+            let rows: Vec<AnyElement> = self
+                .bottles
+                .iter()
+                .enumerate()
+                .map(|(i, b)| {
+                    let title = b
+                        .appid
+                        .and_then(|id| self.game(id).map(|g| g.name.clone()))
+                        .unwrap_or_else(|| b.name.clone());
+                    let sub = format!("{} · {}", b.name, fmt_bytes(b.size));
+                    let b_name = b.name.clone();
+                    let open_name = b.name.clone();
+                    let prompt_title = title.clone();
+                    let running = b
+                        .appid
+                        .is_some_and(|id| !matches!(self.runs.get(&id), None | Some(RunState::Stopped)));
+                    let open_btn = button(
+                        SharedString::from(format!("open-bottle-{i}")),
+                        "Open in Finder",
+                        Kind::Secondary,
+                        true,
+                        t,
+                    )
+                    .on_click(cx.listener(move |this, _, _, _| {
+                        this.engine.send(Command::OpenBottle(open_name.clone()));
+                    }));
+                    let rm = button(
+                        SharedString::from(format!("rm-bottle-{i}")),
+                        "Remove…",
+                        Kind::Danger,
+                        !running,
+                        t,
+                    )
+                    .on_click(cx.listener(move |_, _, window, cx| {
+                        let answer = window.prompt(
+                            PromptLevel::Warning,
+                            &format!("Move {prompt_title}'s bottle to the Trash?"),
+                            Some("This removes the Wine prefix and any non-cloud saves inside it. A fresh bottle is created on the next launch."),
+                            &["Move to Trash", "Cancel"],
+                            cx,
+                        );
+                        let name = b_name.clone();
+                        cx.spawn(async move |this, cx| {
+                            if answer.await == Ok(0) {
+                                let _ = this.update(cx, |this, cx| {
+                                    this.bottles_loading = true;
+                                    this.engine.send(Command::RemoveBottle(name));
+                                    cx.notify();
+                                });
+                            }
+                        })
+                        .detach();
+                    }));
+
+                    div()
+                        .min_h(px(H_ROW + 6.))
+                        .px(px(S4))
+                        .py(px(S2))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(S3))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w(px(0.))
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(div().truncate().text_color(t.text).child(title))
+                                .child(
+                                    div()
+                                        .truncate()
+                                        .text_size(px(T_SMALL))
+                                        .text_color(t.text3)
+                                        .child(sub),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(S2))
+                                .child(open_btn)
+                                .child(rm),
+                        )
+                        .into_any_element()
+                })
+                .collect();
+
+            let note = if let Some(msg) = &self.bottle_status {
+                msg.clone()
+            } else {
+                let n = self.bottles.len();
+                let noun = if n == 1 { "bottle" } else { "bottles" };
+                format!(
+                    "{n} {noun} using {} on disk. Removing a bottle moves it to the Trash.",
+                    fmt_bytes(total)
+                )
+            };
+
+            vec![group("Prefixes", &note, rows, t)]
+        };
+
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(page_header(
+                "Bottles",
+                self.bottles.len(),
+                None,
+                Some(refresh.into_any_element()),
+                t,
+            ))
+            .child(
+                div()
+                    .id("bottles-page")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .pt(px(S2))
+                    .pb(px(S6 + 8.0))
+                    .child(page_column(body).gap(px(S5))),
             )
             .into_any_element()
     }

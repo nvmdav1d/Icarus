@@ -7,8 +7,10 @@ use std::sync::OnceLock;
 /// arm64: `ldr Xa, [x0]` then `ldr Xb, [Xa, #off]` (within the next few instructions); slot = off/8.
 pub fn decode_arm64(code: &[u8]) -> Option<u16> {
     let w: Vec<u32> = code
-        .chunks_exact(4)
-        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&c| u32::from_le_bytes(c))
         .collect();
     // LDR (immediate, unsigned offset, 64-bit): 0xF9400000 | imm12<<10 | Rn<<5 | Rt
     let is_ldr = |x: u32| x & 0xFFC0_0000 == 0xF940_0000;

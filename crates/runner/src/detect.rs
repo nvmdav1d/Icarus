@@ -10,45 +10,56 @@ pub fn crossover_at(app: &Path) -> Option<CrossOverLike> {
         .then(|| CrossOverLike::new("crossover", "CrossOver", root))
 }
 
-/// NotProton keeps its own CrossOver build under `<support>/notproton/runners/<version>/CrossOver`.
-/// `support` = `~/Library/Application Support`. Newest version wins.
-pub fn notproton_in(support: &Path) -> Option<CrossOverLike> {
-    let mut found: Vec<PathBuf> = std::fs::read_dir(support.join("notproton/runners"))
-        .ok()?
-        .flatten()
-        .map(|e| e.path().join("CrossOver"))
-        .filter(|p| p.join("bin/wine").exists())
-        .collect();
-    found.sort();
-    found
-        .pop()
-        .map(|root| CrossOverLike::new("notproton", "NotProton", root))
-}
-
-/// Game Porting Toolkit from Homebrew (Intel prefix runs under Rosetta).
+/// Game Porting Toolkit from Homebrew, Whisky, or `/Applications/Game Porting Toolkit.app`.
 pub fn gptk() -> Option<PlainWine> {
-    [
-        "/usr/local/opt/game-porting-toolkit",
-        "/opt/homebrew/opt/game-porting-toolkit",
-    ]
-    .iter()
-    .map(Path::new)
-    .find(|p| p.join("bin/wine64").exists())
-    .map(|p| {
-        let lib = format!("{}/lib:/usr/local/lib:/usr/lib", p.display());
-        PlainWine::new(
-            "gptk",
-            "Game Porting Toolkit",
-            p.join("bin/wine64"),
-            Some(lib),
-        )
-    })
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let candidates = [
+        PathBuf::from("/opt/homebrew/opt/game-porting-toolkit"),
+        PathBuf::from("/usr/local/opt/game-porting-toolkit"),
+        PathBuf::from("/Applications/Game Porting Toolkit.app/Contents/Resources/wine"),
+        home.join("Library/Application Support/com.isaacmarovitz.Whisky/Libraries/Wine"),
+    ];
+    for p in candidates {
+        let bin = ["bin/wine64", "bin/wine"]
+            .into_iter()
+            .map(|b| p.join(b))
+            .find(|b| b.is_file());
+        if let Some(wine) = bin {
+            let lib = format!(
+                "{}/lib:/opt/homebrew/lib:/usr/local/lib:/usr/lib",
+                p.display()
+            );
+            let name = if p.to_string_lossy().contains("Whisky") {
+                "Whisky (GPTK)"
+            } else {
+                "Game Porting Toolkit"
+            };
+            return Some(PlainWine::new("gptk", name, wine, Some(lib)));
+        }
+    }
+    None
 }
 
-/// `wine64` or `wine` on PATH (Homebrew wine-stable and friends).
+/// `wine64` or `wine` on PATH, in Homebrew/usr-local, or in WineHQ `.app` bundles.
 pub fn wine_in_path() -> Option<PlainWine> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    for extra in [
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/Applications/Wine Stable.app/Contents/Resources/wine/bin",
+        "/Applications/Wine Devel.app/Contents/Resources/wine/bin",
+        "/Applications/Wine Staging.app/Contents/Resources/wine/bin",
+    ] {
+        let p = PathBuf::from(extra);
+        if !dirs.contains(&p) {
+            dirs.push(p);
+        }
+    }
+    dirs.into_iter()
         .flat_map(|d| [d.join("wine64"), d.join("wine")])
         .find(|p| p.is_file())
         .map(|p| PlainWine::new("wine", "Wine", p, None))
@@ -61,14 +72,12 @@ pub fn custom(wine: PathBuf) -> Option<PlainWine> {
 }
 
 pub fn detect_all() -> Vec<Box<dyn Runner>> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    detect_with_custom(None)
+}
+
+pub fn detect_with_custom(custom_wine: Option<&Path>) -> Vec<Box<dyn Runner>> {
     let mut v: Vec<Box<dyn Runner>> = Vec::new();
     if let Some(r) = crossover_at(Path::new("/Applications/CrossOver.app")) {
-        v.push(Box::new(r));
-    }
-    if let Some(r) = notproton_in(&home.join("Library/Application Support")) {
         v.push(Box::new(r));
     }
     if let Some(r) = gptk() {
@@ -76,6 +85,11 @@ pub fn detect_all() -> Vec<Box<dyn Runner>> {
     }
     if let Some(r) = wine_in_path() {
         v.push(Box::new(r));
+    }
+    if let Some(p) = custom_wine.filter(|p| !p.as_os_str().is_empty()) {
+        if let Some(r) = custom(p.to_path_buf()) {
+            v.push(Box::new(r));
+        }
     }
     v
 }
@@ -90,7 +104,7 @@ mod tests {
     }
 
     #[test]
-    fn finds_crossover_and_notproton() {
+    fn finds_crossover() {
         let t = tempfile::tempdir().unwrap();
         assert!(crossover_at(&t.path().join("CrossOver.app")).is_none());
         fake_root(
@@ -101,13 +115,6 @@ mod tests {
             crossover_at(&t.path().join("CrossOver.app")).unwrap().id(),
             "crossover"
         );
-
-        assert!(notproton_in(t.path()).is_none());
-        fake_root(&t.path().join("notproton/runners/crossover-26.1/CrossOver"));
-        fake_root(&t.path().join("notproton/runners/crossover-26.3/CrossOver"));
-        let np = notproton_in(t.path()).unwrap();
-        assert_eq!(np.id(), "notproton");
-        assert!(np.wine_binary().to_string_lossy().contains("26.3"));
     }
 
     #[test]

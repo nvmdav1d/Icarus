@@ -667,13 +667,19 @@ impl AppView {
                                 _ => None,
                             })
                             .children(action.map(|(label, kind, cmd)| {
+                                let is_install = matches!(cmd, Command::Install(_));
+                                let eng = eng.clone();
                                 button(("row-act", id), label, kind, true, t)
                                     .h(px(H_CONTROL - 4.0))
                                     .px(px(S3))
-                                    .on_click(move |_, _, cx| {
-                                        eng.send(cmd.clone());
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        if is_install {
+                                            this.start_install(id, window, cx);
+                                        } else {
+                                            eng.send(cmd.clone());
+                                        }
                                         cx.stop_propagation();
-                                    })
+                                    }))
                             })),
                     ),
             )
@@ -846,10 +852,14 @@ impl AppView {
                     .font_weight(FontWeight::MEDIUM)
                     .opacity(0.)
                     .group_hover(group.clone(), |s| s.opacity(1.))
-                    .on_click(move |_, _, cx| {
-                        eng.send(cmd.clone());
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if matches!(cmd, Command::Install(_)) {
+                            this.start_install(id, window, cx);
+                        } else {
+                            eng.send(cmd.clone());
+                        }
                         cx.stop_propagation();
-                    })
+                    }))
                     .child(label)
             }))
             // Selection ring is an overlay, so selecting never moves anything.
